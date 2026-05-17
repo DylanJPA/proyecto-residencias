@@ -1,0 +1,682 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    /* --- Estilos Generales --- */
+    .wizard-container { padding: 25px; background-color: var(--sidebar-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; min-height: 500px; }
+    
+    /* Stepper (Igual que antes) */
+    .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 20px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+    .stepper .step { flex: 1; text-align: center; color: var(--sidebar-text); position: relative; }
+    .stepper .step .step-number { width: 30px; height: 30px; border-radius: 50%; background-color: var(--main-bg); border: 2px solid var(--border-color); display: inline-block; line-height: 26px; font-weight: bold; margin-bottom: 5px; }
+    .stepper .step a { text-decoration: none; color: inherit; display: block; }
+    .stepper .step.active .step-number { background-color: #28a745; border-color: #28a745; color: white; }
+    .stepper .step.completed .step-number { border-color: #28a745; color: #28a745; cursor: pointer; }
+
+    /* --- PESTAÑAS (TABS) --- */
+    .tabs { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 20px; }
+    .tab-btn {
+        padding: 12px 20px;
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--sidebar-text);
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .tab-btn:hover { background-color: var(--sidebar-hover-bg); }
+    .tab-btn.active { color: var(--main-text); background-color: var(--main-bg); border-radius: 8px 8px 0 0; }
+    
+    /* Colores específicos por pestaña activa */
+    .tab-btn.active[data-tab="aprobadas"] { border-bottom-color: #28a745; color: #28a745; }
+    .tab-btn.active[data-tab="pendientes"] { border-bottom-color: #ffc107; color: #d39e00; }
+    .tab-btn.active[data-tab="descartadas"] { border-bottom-color: #dc3545; color: #dc3545; }
+
+    .tab-content { display: none; animation: fadeIn 0.3s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* --- TABLAS --- */
+    .analysis-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background-color: var(--main-bg); border-radius: 8px; overflow: hidden; }
+    .analysis-table th, .analysis-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+    .analysis-table th { background-color: var(--sidebar-hover-bg); font-weight: bold; color: var(--main-text); }
+    .analysis-table tr:last-child td { border-bottom: none; }
+    
+    /* Inputs en la tabla */
+    .input-percent { width: 60px; padding: 5px; border: 1px solid var(--border-color); border-radius: 4px; text-align: center; }
+    .input-search { width: 100%; padding: 6px; border: 1px solid var(--border-color); border-radius: 4px; }
+    
+    /* Botones pequeños */
+    .btn-icon { padding: 6px 10px; border-radius: 4px; border: none; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+    .btn-save { background-color: #28a745; color: white; }
+    .btn-save:hover { background-color: #218838; }
+    .btn-discard { background-color: #dc3545; color: white; }
+    .btn-rescue { background-color: #17a2b8; color: white; }
+
+    /* Badges */
+.badge { 
+        padding: 4px 8px; 
+        border-radius: 12px; 
+        font-size: 0.75rem; 
+        font-weight: bold; 
+        
+        /* AGREGAR ESTAS DOS LÍNEAS: */
+        white-space: nowrap;  /* Prohíbe que el texto se parta en dos renglones */
+        display: inline-block; /* Asegura que se comporte como un bloque sólido */
+    }   
+     .badge-orig { background-color: #e2e6ea; color: #333; }
+    .badge-dest { background-color: #d4edda; color: #155724; }
+
+    /* Área de Carga Inicial */
+    #loading-area, #init-analysis-area { text-align: center; padding: 50px; }
+    .btn-start-analysis { background-color: #007bff; color: white; padding: 12px 25px; font-size: 1.1rem; border-radius: 8px; border: none; cursor: pointer; }
+    
+    .wizard-actions { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+    display-block { display: block !important; }
+.display-flex  { display: flex !important; }
+.display-none  { display: none !important; }
+
+.wizard-actions .btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px; /* Espacio entre icono y texto */
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    /* Botón Cancelar (Gris) */
+    .btn-cancel {
+        background-color: #6c757d;
+        color: white;
+    }
+    .btn-cancel:hover {
+        background-color: #545b62;
+        transform: translateY(-2px);
+    }
+
+    /* Botón PDF (Rojo Profesional) */
+    .btn-pdf {
+        background-color: #d32f2f;
+        color: white;
+    }
+    .btn-pdf:hover {
+        background-color: #b71c1c;
+        box-shadow: 0 4px 8px rgba(211, 47, 47, 0.3);
+        transform: translateY(-2px);
+    }
+/* === ESTILOS DEL MODAL (Agrégalos a tu CSS) === */
+    .modal-overlay {
+        position: fixed;       /* Se queda fijo en la pantalla */
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7); /* Fondo negro semitransparente */
+        display: none;         /* ¡IMPORTANTE! Oculto por defecto */
+        justify-content: center; /* Centrado horizontal */
+        align-items: center;     /* Centrado vertical */
+        z-index: 9999;         /* Se asegura de estar encima de todo */
+    }
+
+    .modal-content {
+        /* USAMOS VARIABLES DE TEMA PARA EL FONDO Y TEXTO */
+        background-color: var(--sidebar-bg); 
+        color: var(--main-text);
+        
+        padding: 30px;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        max-width: 450px;
+        width: 90%;
+        border: 1px solid var(--border-color); /* Borde sutil para contraste */
+        animation: slideDown 0.3s ease-out;
+    }
+    
+    /* Aseguramos que los textos dentro del modal se vean bien */
+    .modal-content h2 { color: var(--main-text) !important; }
+    .modal-content p { color: var(--sidebar-text) !important; }
+
+    /* Animación opcional para que se vea bonito al aparecer */
+    @keyframes slideDown {
+        from { transform: translateY(-50px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+</style>
+
+<div class="wizard-container" data-convalidacion-id="{{ proceso.ConvalidacionID }}">
+    <!-- Stepper -->
+    <ul class="stepper">
+        {% set titulos = ['Cargar Anexo V', 'Cargar Historial', 'Análisis', 'Veredicto'] %}
+        {% for i in range(4) %}
+            {% set paso_num = i + 1 %}
+            {% set es_paso_actual = (paso_num == 3) %}
+            
+            {% set es_accesible = (i < 2) or (i == 3 and proceso.PasoCompletado == 'AnalisisCompletado') %}
+
+            {% set clase_completado = 'completed' if (i < 2 or (i == 3 and proceso.PasoCompletado == 'AnalisisCompletado')) else '' %}
+
+            <li class="step {{ 'active' if es_paso_actual else '' }} {{ clase_completado }}">
+                {% if es_accesible %}
+                    <a href="{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID, mostrar_paso=paso_num) }}">
+                        <div class="step-number">{{ paso_num }}</div>
+                        <div class="step-title">{{ titulos[i] }}</div>
+                    </a>
+                {% else %}
+                    <div class="step-number">{{ paso_num }}</div>
+                    <div class="step-title">{{ titulos[i] }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <!-- ESTADO 1: Análisis NO iniciado -->
+    {% if proceso.PasoCompletado != 'AnalisisIniciado' and proceso.PasoCompletado != 'AnalisisCompletado' %}
+    <div id="init-analysis-area">
+        <i class="fas fa-cogs" style="font-size: 4rem; color: #007bff; margin-bottom: 20px;"></i>
+        <h2>Análisis de Convalidación</h2>
+        <p>El sistema comparará automáticamente las materias del alumno con el plan de estudios oficial.</p>
+        <br>
+        <button id="btn-run-auto" class="btn-start-analysis">
+            <i class="fas fa-magic"></i> Ejecutar Análisis Automático
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- ESTADO 2: Interfaz de Análisis (Se muestra si ya se inició) -->
+    <div id="analysis-workspace" class="{{ 'display-block' if proceso.PasoCompletado == 'AnalisisIniciado' or proceso.PasoCompletado == 'AnalisisCompletado' else 'display-none' }}">
+        
+        <!-- Pestañas -->
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-color); margin-bottom: 20px;">
+        <div class="tabs" style="border-bottom: none; margin-bottom: 0;">
+            <button class="tab-btn active" data-tab="aprobadas">
+                <i class="fas fa-check-circle"></i> Aprobadas <span id="count-aprobadas" class="badge badge-dest">0</span>
+            </button>
+            <button class="tab-btn" data-tab="pendientes">
+                <i class="fas fa-exclamation-circle"></i> Pendientes <span id="count-pendientes" class="badge badge-orig">0</span>
+            </button>
+            <button class="tab-btn" data-tab="descartadas">
+                <i class="fas fa-times-circle"></i> Descartadas <span id="count-descartadas" class="badge badge-orig">0</span>
+            </button>
+        </div>
+        <div>
+            <button id="btn-force-restart" class="btn-icon" style="background-color: #17a2b8; color: white; padding: 8px 15px; font-size: 0.9rem;">
+                <i class="fas fa-sync-alt"></i> Reiniciar Análisis
+            </button>
+        </div>
+    </div>
+
+        <!-- Contenido Pestaña: APROBADAS -->
+        <div id="tab-aprobadas" class="tab-content active">
+            <table class="analysis-table">
+                <thead>
+                    <tr>
+                        <th>Materia Original (Alumno)</th>
+                        <th>Calif.</th>
+                        <th>Materia Oficial (Destino)</th>
+                        <th>Clave</th>
+                        <th>Créditos</th>
+                        <th>%</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-aprobadas"></tbody>
+            </table>
+        </div>
+
+        <!-- Contenido Pestaña: PENDIENTES -->
+        <div id="tab-pendientes" class="tab-content">
+            <p class="instructions"><small>Selecciona la materia oficial correcta y asigna un porcentaje. Si no existe equivalencia, descártala.</small></p>
+            <table class="analysis-table">
+                <thead>
+                    <tr>
+                        <th>Materia Original</th>
+                        <th>Calif.</th>
+                        <th style="width: 35%;">Asignar Materia Oficial</th>
+                        <th>Clave</th>
+                        <th>%</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-pendientes"></tbody>
+            </table>
+        </div>
+
+        <!-- Contenido Pestaña: DESCARTADAS -->
+        <div id="tab-descartadas" class="tab-content">
+            <table class="analysis-table">
+                <thead>
+                    <tr>
+                        <th>Materia Original</th>
+                        <th>Calif.</th>
+                        <th>Razón</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-descartadas"></tbody>
+            </table>
+        </div>
+    </div>
+<div class="wizard-actions {{ 'display-flex' if proceso.PasoCompletado == 'AnalisisIniciado' or proceso.PasoCompletado == 'AnalisisCompletado' else 'display-none' }}" id="actions-area">
+        
+        <a href="{{ url_for('presidente_convalidaciones') }}" class="btn btn-cancel">
+            Cancelar Proceso
+        </a>
+
+        <a href="#" id="btn-generate-pdf" class="btn btn-pdf">
+         Generar Dictamen (PDF) <i class="fas fa-file-pdf"></i>
+      </a>
+        
+    </div>
+</div>
+
+<!-- Datalist invisible para el buscador -->
+<datalist id="materias-oficiales-list"></datalist>
+<!-- Negacion de generacion de pdf -->
+
+<div id="modal-pending-warning" class="modal-overlay">
+    <div class="modal-content" style="max-width: 500px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 3.5rem; color: #ffc107;"></i>
+        </div>
+        <h2 style="color: #333; margin-bottom: 15px;">Atención: Análisis Incompleto</h2>
+        <p style="font-size: 1.1rem; color: #555; line-height: 1.6; margin-bottom: 15px;">
+            No es posible generar el dictamen oficial mientras existan materias en estado <strong>Pendiente</strong>.
+        </p>
+        <p style="color: #666; font-size: 0.95rem;">
+            Por favor, revise la pestaña de "Pendientes" y asegúrese de que todas las materias sean <strong>Aprobadas</strong> o <strong>Descartadas</strong> antes de continuar.
+        </p>
+        <div class="modal-buttons" style="justify-content: center; margin-top: 25px;">
+            <button type="button" class="btn" id="btn-close-warning" style="background-color: #007bff; color: white; padding: 10px 30px;">
+                Entendido, voy a revisar
+            </button>
+        </div>
+    </div>
+</div>
+<!-- Modal de generacion de pdf -->
+
+<div id="modal-confirm-finish" class="modal-overlay">
+    <div class="modal-content">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <i class="fas fa-question-circle" style="font-size: 3.5rem; color: #17a2b8;"></i>
+        </div>
+        <h2>¿Finalizar Análisis?</h2>
+        <p>
+            Estás a punto de cerrar la etapa de análisis y generar el dictamen oficial.
+        </p>
+        <p style="font-size: 0.9rem; margin-top: 10px;">
+            Una vez finalizado, <strong>no podrás modificar las equivalencias</strong>.<br>¿Deseas continuar?
+        </p>
+        
+        <div class="modal-buttons" style="justify-content: center; margin-top: 25px; gap: 15px;">
+            <button type="button" class="btn" id="btn-cancel-finish" style="background-color: #6c757d; color: white;">
+                Cancelar
+            </button>
+            <button type="button" class="btn" id="btn-confirm-finish" style="background-color: #28a745; color: white;">
+                Sí, Finalizar
+            </button>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // --- Referencias del DOM ---
+    const container = document.querySelector('.wizard-container'); 
+    const convalidacionId = container.dataset.convalidacionId;
+    
+    const btnRunAuto = document.getElementById('btn-run-auto');
+    const workspace = document.getElementById('analysis-workspace');
+    const initArea = document.getElementById('init-analysis-area');
+    const actionsArea = document.getElementById('actions-area');
+    const datalist = document.getElementById('materias-oficiales-list');
+    
+    // Referencia al botón de reinicio
+    const btnForceRestart = document.getElementById('btn-force-restart');
+
+    // Variables de datos
+    let allMaterias = [];
+    let catalogoOficial = []; 
+
+    // === 1. Inicializar (CORREGIDO) ===
+    // Antes revisábamos style.display, ahora revisamos la CLASE CSS
+    if (workspace && workspace.classList.contains('display-block')) { 
+        cargarDatosCompletos();
+    }
+
+    // === 2. Botón Ejecutar Análisis Automático (Pantalla inicial) ===
+    if (btnRunAuto) {
+        btnRunAuto.addEventListener('click', async () => {
+            btnRunAuto.disabled = true;
+            btnRunAuto.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analizando...';
+            
+            try {
+                const res = await fetch('/api/presidente/convalidacion/analisis/iniciar', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ convalidacion_id: convalidacionId })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert("Error: " + data.error);
+                    btnRunAuto.disabled = false;
+                    btnRunAuto.innerHTML = '<i class="fas fa-magic"></i> Reintentar';
+                }
+            } catch (e) {
+                alert("Error de conexión");
+            }
+        });
+    }
+
+    // === 3. Cargar Datos ===
+    async function cargarDatosCompletos() {
+        try {
+            // Cargar Catálogo Oficial
+            const resCat = await fetch(`/api/presidente/convalidacion/catalogo/oficiales/${convalidacionId}`);
+            const dataCat = await resCat.json();
+            if (dataCat.success) {
+                catalogoOficial = dataCat.data;
+                llenarDatalist();
+            }
+
+            // Cargar Materias
+            const resMat = await fetch(`/api/presidente/convalidacion/analisis/datos/${convalidacionId}`);
+            const dataMat = await resMat.json();
+            if (dataMat.success) {
+                allMaterias = dataMat.data;
+                renderTablas();
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    function llenarDatalist() {
+        if(!datalist) return;
+        datalist.innerHTML = '';
+        catalogoOficial.forEach(m => {
+            const option = document.createElement('option');
+            option.value = m.NombreAsignatura; 
+            option.dataset.id = m.AsignaturaID;
+            option.dataset.clave = m.ClaveAsignatura;
+            option.dataset.creditos = m.Creditos;
+            option.label = `${m.ClaveAsignatura} (${m.Creditos} Cr.)`; 
+            datalist.appendChild(option);
+        });
+    }
+
+    // === 4. Renderizar Tablas 
+    function renderTablas() {
+        const tbodyAprob = document.getElementById('tbody-aprobadas');
+        const tbodyPend = document.getElementById('tbody-pendientes');
+        const tbodyDesc = document.getElementById('tbody-descartadas');
+        
+        if(!tbodyAprob) return; 
+
+        tbodyAprob.innerHTML = ''; tbodyPend.innerHTML = ''; tbodyDesc.innerHTML = '';
+        
+        let cAprob = 0, cPend = 0, cDesc = 0;
+
+        allMaterias.forEach(m => {
+            // HTML común para el nombre y clave original
+            const celdaNombreOriginal = `
+                <td>
+                    ${m.NombreOriginal} 
+                    <br><small class="text-muted">${m.ClaveOriginal || ''}</small>
+                </td>`;
+
+            if (m.Estatus === 'Aceptada' || m.Estatus === 'Pre-Aceptada') {
+                cAprob++;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    ${celdaNombreOriginal} <td><strong>${m.Calificacion}</strong></td>
+                    <td>${m.NombreOficial || 'Error'}</td>
+                    <td><span class="badge badge-dest">${m.ClaveOficial}</span></td>
+                    <td>${m.CreditosOficiales || '?'}</td>
+                    <td><span class="badge badge-success">100%</span></td>
+                    <td>
+                        <button class="btn-icon btn-discard" onclick="moverA('${m.MateriaID}', 'Pendiente')" title="Mover a Pendientes (Corregir)">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </td>
+                `;
+                tbodyAprob.appendChild(tr);
+
+            } else if (m.Estatus === 'Pendiente' || !m.Estatus) {
+                cPend++;
+                const tr = document.createElement('tr');
+                const valNombre = m.NombreOficial || '';
+                const valClave = m.ClaveOficial || '---';
+                
+                tr.innerHTML = `
+                    ${celdaNombreOriginal} <td>${m.Calificacion}</td>
+                    <td>
+                        <input type="text" class="input-search" list="materias-oficiales-list" 
+                               id="input-nombre-${m.MateriaID}" value="${valNombre}" 
+                               placeholder="Buscar materia oficial..." onchange="actualizarDatosFila('${m.MateriaID}')">
+                        <input type="hidden" id="input-id-${m.MateriaID}" value="${m.AsignaturaID_Oficial || ''}">
+                    </td>
+                    <td id="td-clave-${m.MateriaID}">${valClave}</td>
+                    <td>
+                        <input type="number" class="input-percent" id="input-perc-${m.MateriaID}" value="${m.PorcentajeEquivalencia || ''}" min="0" max="100">
+                    </td>
+                    <td>
+                        <button class="btn-icon btn-save" onclick="guardarFila('${m.MateriaID}')" title="Aprobar">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="btn-icon btn-discard" onclick="moverA('${m.MateriaID}', 'Descartada')" title="Descartar">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </td>
+                `;
+                tbodyPend.appendChild(tr);
+
+            } else if (m.Estatus === 'Descartada') {
+                cDesc++;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    ${celdaNombreOriginal} <td>${m.Calificacion}</td>
+                    <td><em>Sin equivalencia</em></td>
+                    <td>
+                        <button class="btn-icon btn-rescue" onclick="moverA('${m.MateriaID}', 'Pendiente')" title="Rescatar">
+                            <i class="fas fa-undo"></i> Rescatar
+                        </button>
+                    </td>
+                `;
+                tbodyDesc.appendChild(tr);
+            }
+        });
+
+        document.getElementById('count-aprobadas').textContent = cAprob;
+        document.getElementById('count-pendientes').textContent = cPend;
+        document.getElementById('count-descartadas').textContent = cDesc;
+    }
+
+    // === 5. Lógica Global ===
+    window.actualizarDatosFila = function(materiaId) {
+        const input = document.getElementById(`input-nombre-${materiaId}`);
+        const hiddenId = document.getElementById(`input-id-${materiaId}`);
+        const tdClave = document.getElementById(`td-clave-${materiaId}`);
+        const val = input.value;
+        
+        // Búsqueda en catálogo
+        const match = catalogoOficial.find(c => c.NombreAsignatura === val);
+        
+        if (match) {
+            hiddenId.value = match.AsignaturaID;
+            tdClave.textContent = match.ClaveAsignatura;
+            tdClave.classList.add('badge', 'badge-dest');
+        } else {
+            hiddenId.value = '';
+            tdClave.textContent = '---';
+            tdClave.classList.remove('badge', 'badge-dest');
+        }
+    };
+
+    window.guardarFila = async function(materiaId) {
+        const oficialId = document.getElementById(`input-id-${materiaId}`).value;
+        const porcentaje = document.getElementById(`input-perc-${materiaId}`).value;
+        
+        if (!oficialId) { alert("Selecciona una materia oficial válida."); return; }
+        if (!porcentaje) { alert("Ingresa un porcentaje."); return; }
+        
+        await enviarActualizacion(materiaId, oficialId, porcentaje, 'Aceptada');
+    };
+
+    window.moverA = async function(materiaId, nuevoEstatus) {
+        await enviarActualizacion(materiaId, null, 0, nuevoEstatus);
+    };
+
+    async function enviarActualizacion(mId, ofId, perc, status) {
+        try {
+            const res = await fetch('/api/presidente/convalidacion/materia/verdict', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    materia_id: mId,
+                    oficial_id: ofId,
+                    porcentaje: perc,
+                    estatus: status
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                cargarDatosCompletos();
+            } else {
+                alert("Error al guardar: " + data.error);
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    // === 6. Manejo de Pestañas ===
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+        });
+    });
+
+    // === 7. BOTÓN REINICIAR ANÁLISIS ===
+    if (btnForceRestart) {
+        btnForceRestart.addEventListener('click', async () => {
+            if(!confirm("¿Estás seguro? Esto volverá a ejecutar el análisis automático.")) return;
+
+            btnForceRestart.disabled = true;
+            btnForceRestart.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+
+            try {
+                const res = await fetch('/api/presidente/convalidacion/analisis/iniciar', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ convalidacion_id: convalidacionId })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    location.reload(); 
+                } else {
+                    alert("Error: " + data.error);
+                    btnForceRestart.disabled = false;
+                    btnForceRestart.innerHTML = '<i class="fas fa-sync-alt"></i> Reiniciar Análisis';
+                }
+            } catch (e) {
+                alert("Error de conexión");
+                btnForceRestart.disabled = false;
+            }
+        });
+    }
+// === 8. VALIDACIÓN Y FINALIZACIÓN (MODAL PROFESIONAL) ===
+    const btnGeneratePdf = document.getElementById('btn-generate-pdf');
+    
+    // Modales
+    const modalPending = document.getElementById('modal-pending-warning');
+    const modalConfirm = document.getElementById('modal-confirm-finish'); // Nuevo Modal
+    
+    // Botones de Modales
+    const btnCloseWarning = document.getElementById('btn-close-warning');
+    const btnCancelFinish = document.getElementById('btn-cancel-finish');
+    const btnConfirmFinish = document.getElementById('btn-confirm-finish');
+
+    // 1. Al dar clic en "Generar Dictamen"
+    if (btnGeneratePdf) {
+        btnGeneratePdf.addEventListener('click', function(e) {
+            e.preventDefault(); 
+
+            // Revisar pendientes
+            const pendientesCount = parseInt(document.getElementById('count-pendientes').textContent) || 0;
+
+            if (pendientesCount > 0) {
+                modalPending.style.display = 'flex'; // Muestra error si hay pendientes
+            } else {
+                modalConfirm.style.display = 'flex'; // Muestra confirmación bonita si todo está bien
+            }
+        });
+    }
+
+    // 2. Cerrar Modal de Advertencia
+    if (btnCloseWarning) {
+        btnCloseWarning.addEventListener('click', () => {
+            modalPending.style.display = 'none';
+            document.querySelector('button[data-tab="pendientes"]').click();
+        });
+    }
+
+    // 3. Cerrar Modal de Confirmación (Botón Cancelar)
+    if (btnCancelFinish) {
+        btnCancelFinish.addEventListener('click', () => {
+            modalConfirm.style.display = 'none';
+        });
+    }
+
+    // 4. ACCIÓN REAL: Clic en "Sí, Finalizar" dentro del Modal
+    if (btnConfirmFinish) {
+        btnConfirmFinish.addEventListener('click', async () => {
+            // UI Feedback
+            btnConfirmFinish.disabled = true;
+            btnConfirmFinish.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+
+            try {
+                const res = await fetch('/api/presidente/convalidacion/analisis/finalizar', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ convalidacion_id: convalidacionId })
+                });
+                
+                const data = await res.json();
+
+                if (data.success) {
+                    // Recargar: El backend detectará el nuevo estado y mostrará el Paso 4 (generacionC.html)
+                    window.location.href = `/presidente/convalidacion/${convalidacionId}`;
+                } else {
+                    alert("Error al finalizar: " + data.error);
+                    btnConfirmFinish.disabled = false;
+                    btnConfirmFinish.innerHTML = 'Sí, Finalizar y Generar';
+                    modalConfirm.style.display = 'none';
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Error de conexión con el servidor.");
+                btnConfirmFinish.disabled = false;
+                btnConfirmFinish.innerHTML = 'Sí, Finalizar y Generar';
+            }
+        });
+    }
+    
+}); 
+</script>
+{% endblock %}

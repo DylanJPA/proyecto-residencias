@@ -1,0 +1,371 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    .wizard-container { padding: 25px 35px; background-color: var(--sidebar-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; min-height: 500px; }
+    
+    /* Stepper Styles */
+    .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 30px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+    .stepper .step { flex: 1; text-align: center; color: var(--sidebar-text); position: relative; }
+    .stepper .step .step-number { width: 30px; height: 30px; border-radius: 50%; background-color: var(--main-bg); border: 2px solid var(--border-color); display: inline-block; line-height: 26px; font-weight: bold; margin-bottom: 5px; }
+    .stepper .step a { text-decoration: none; color: inherit; display: block; }
+    
+    /* Estados del Stepper */
+    .stepper .step.completed .step-number { border-color: #28a745; color: #28a745; cursor: pointer; }
+    .stepper .step.active .step-number { background-color: #28a745; border-color: #28a745; color: white; cursor: default; }
+    
+    /* Área de Construcción */
+    .construction-area {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        color: var(--sidebar-text);
+        padding: 40px;
+    }
+    .construction-icon { font-size: 4rem; color: #6c757d; margin-bottom: 20px; }
+    
+    .wizard-actions { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+    .btn { padding: 10px 25px; border-radius: 8px; font-weight: bold; text-decoration: none; cursor: pointer; border: none;}
+    .btn-back { background-color: #6c757d; color: white; }
+
+
+    .btn-generate-elegant {
+        background: linear-gradient(135deg, #d32f2f 0%, #c62828 100%); /* Degradado Rojo Profesional */
+        color: white;
+        padding: 15px 40px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        border-radius: 50px; /* Borde redondeado estilo píldora */
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 10px 20px rgba(211, 47, 47, 0.3); /* Sombra suave */
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .btn-generate-elegant:hover {
+        transform: translateY(-3px); /* Efecto de elevación */
+        box-shadow: 0 15px 30px rgba(211, 47, 47, 0.4);
+        background: linear-gradient(135deg, #e53935 0%, #d32f2f 100%);
+    }
+
+    .btn-generate-elegant i {
+        font-size: 1.4rem;
+    }
+    .file-card {
+        /* Usamos las variables del tema en lugar de colores fijos */
+        background-color: var(--sidebar-bg); /* Se adapta al fondo del tema */
+        border: 1px solid var(--border-color); /* Borde sutil del tema */
+        color: var(--sidebar-text); /* Texto del color del tema */
+        
+        border-radius: 10px; padding: 20px;
+        display: flex; align-items: center; gap: 20px; width: 100%; max-width: 500px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+        margin: 20px auto;
+    }
+    
+    .file-info { text-align: left; flex-grow: 1; }
+    
+    .file-name { 
+        font-weight: bold; 
+        color: var(--sidebar-text); /* Texto adaptable */
+        display: block; 
+        margin-bottom: 5px;
+    }
+    
+    .file-date { 
+        font-size: 0.8rem; 
+        color: var(--sidebar-text); /* Texto adaptable */
+        opacity: 0.7; /* Lo hacemos un poco transparente para que parezca gris */
+    }
+    /* === ESTILOS DEL MODAL === */
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.6); /* Fondo oscurecido */
+        display: none; /* Oculto por defecto */
+        justify-content: center; align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(4px); /* Efecto borroso elegante */
+        animation: fadeIn 0.3s ease;
+    }
+
+    .modal-card {
+        background-color: var(--sidebar-bg); /* Se adapta al tema */
+        color: var(--sidebar-text);
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%; max-width: 400px;
+        text-align: center;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+        border: 1px solid var(--border-color);
+        transform: scale(0.9);
+        animation: popIn 0.3s ease forwards;
+    }
+
+    .modal-icon {
+        font-size: 3rem; color: #ffc107; /* Amarillo advertencia */
+        margin-bottom: 15px;
+    }
+
+    .modal-card h3 { margin-bottom: 10px; font-weight: bold; }
+    .modal-card p { font-size: 0.9rem; margin-bottom: 25px; opacity: 0.8; line-height: 1.5; }
+
+    .modal-buttons { display: flex; gap: 10px; justify-content: center; }
+
+    .btn-modal {
+        padding: 10px 20px; border-radius: 8px; border: none; 
+        font-weight: bold; cursor: pointer; transition: all 0.2s;
+    }
+
+    .btn-cancel { background-color: #6c757d; color: white; }
+    .btn-cancel:hover { background-color: #5a6268; }
+
+    .btn-confirm { background-color: #28a745; color: white; }
+    .btn-confirm:hover { background-color: #218838; transform: translateY(-2px); }
+
+    /* Animaciones */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes popIn { from { transform: scale(0.9); } to { transform: scale(1); } }
+    /* Estilos del Botón Finalizar */
+    .btn-finalizar {
+        background-color: #28a745; /* Verde */
+        color: white;
+        /* Transición suave al activarse */
+        transition: all 0.3s ease; 
+    }
+
+    /* Cuando el botón tiene el atributo 'disabled', el navegador aplica esto: */
+    .btn-finalizar:disabled {
+        opacity: 0.6;           /* Se ve opaco */
+        cursor: not-allowed;    /* Cursor de prohibido */
+        background-color: #28a745; /* Mantiene el verde pero apagado */
+    }
+</style>
+
+<div class="wizard-container" data-convalidacion-id="{{ proceso.ConvalidacionID }}">
+    
+    <ul class="stepper">
+        {% set titulos = ['Cargar Anexo V', 'Cargar Historial', 'Análisis', 'Veredicto'] %}
+        {% for i in range(4) %}
+            {% set paso_num = i + 1 %}
+            <li class="step {{ 'active' if paso_num == 4 else '' }} {{ 'completed' if paso_num < 4 else '' }}">
+                {% if paso_num < 4 %}
+                    <a href="{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID, mostrar_paso=paso_num) }}">
+                        <div class="step-number">{{ paso_num }}</div>
+                        <div class="step-title">{{ titulos[i] }}</div>
+                    </a>
+                {% else %}
+                    <div class="step-number">{{ paso_num }}</div>
+                    <div class="step-title">{{ titulos[i] }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <div class="construction-area" style="justify-content: flex-start; padding-top: 20px;">
+        
+        <h2 style="margin-bottom: 30px; color: var(--sidebar-text);">Documentación Oficial</h2>
+
+        <div style="width: 100%; max-width: 600px; margin-bottom: 40px;">
+            <h4 style="text-align: left; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; color: var(--sidebar-text);">
+                1. Análisis Académico (Anexo VI)
+            </h4>
+
+            {% if anexo6_info %}
+                <div class="file-card">
+                    <i class="fas fa-file-pdf" style="font-size: 2.5rem; color: #d32f2f;"></i>
+                    <div class="file-info">
+                        <span class="file-name">ANEXO VI - Análisis</span>
+                        <span class="file-date">{{ anexo6_info.fecha.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+                    <a href="{{ url_for('static', filename=anexo6_info.ruta) }}" target="_blank" class="btn" style="background-color: #007bff; color: white;">
+                        <i class="fas fa-eye"></i> Ver
+                    </a>
+                </div>
+                <button id="btn-regen-anexo6" class="btn" style="background-color: #6c757d; color: white; padding: 5px 15px; font-size: 0.8rem; margin-top: 5px;">
+                    <i class="fas fa-sync-alt"></i> Regenerar
+                </button>
+            {% else %}
+                <div style="padding: 20px; border: 2px dashed #ccc; border-radius: 10px; background-color: rgba(0,0,0,0.02);">
+                    <p style="margin-bottom: 15px;">Pendiente de generar</p>
+                    <button id="btn-gen-anexo6" class="btn-generate-elegant">
+                        <i class="fas fa-file-pdf"></i> Generar Anexo VI
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+
+        <div style="width: 100%; max-width: 600px;">
+            <h4 style="text-align: left; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; color: var(--sidebar-text);">
+                2. Dictamen Técnico (Anexo VII)
+            </h4>
+
+            {% if anexo7_info %}
+                <div class="file-card">
+                    <i class="fas fa-file-contract" style="font-size: 2.5rem; color: #28a745;"></i>
+                    <div class="file-info">
+                        <span class="file-name">ANEXO VII - Dictamen</span>
+                        <span class="file-date">{{ anexo7_info.fecha.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+                    <a href="{{ url_for('static', filename=anexo7_info.ruta) }}" target="_blank" class="btn" style="background-color: #007bff; color: white;">
+                        <i class="fas fa-eye"></i> Ver
+                    </a>
+                </div>
+                <button id="btn-regen-anexo7" class="btn" style="background-color: #6c757d; color: white; padding: 5px 15px; font-size: 0.8rem; margin-top: 5px;">
+                    <i class="fas fa-sync-alt"></i> Regenerar
+                </button>
+            {% else %}
+                {% if anexo6_info %}
+                    <div style="padding: 20px; border: 2px dashed #ccc; border-radius: 10px; background-color: rgba(0,0,0,0.02);">
+                        <p style="margin-bottom: 15px;">Pendiente de generar</p>
+                        <button id="btn-gen-anexo7" class="btn-generate-elegant" style="background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);">
+                            <i class="fas fa-file-contract"></i> Generar Anexo VII
+                        </button>
+                    </div>
+                {% else %}
+                    <div style="padding: 20px; color: #777; font-style: italic;">
+                        <i class="fas fa-lock"></i> Primero debes generar el Anexo VI.
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+
+    </div>
+
+    <div class="wizard-actions">
+        <a href="{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID, mostrar_paso=3) }}" class="btn btn-back">
+            <i class="fas fa-arrow-left"></i> Regresar al Análisis
+        </a>
+        
+       <button class="btn btn-finalizar" 
+                {{ 'disabled' if not (anexo6_info and anexo7_info) }}>
+            Finalizar Proceso <i class="fas fa-check"></i>
+        </button>
+    </div>
+
+<div id="modal-confirmacion" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h3>¿Estás seguro de finalizar?</h3>
+        <p>
+            Al finalizar, se registrará la fecha de veredicto oficial y 
+            <strong>no podrás realizar más cambios</strong> en este expediente.
+        </p>
+        <div class="modal-buttons">
+            <button id="btn-cancelar-modal" class="btn-modal btn-cancel">Cancelar</button>
+            <button id="btn-confirmar-modal" class="btn-modal btn-confirm">
+                Sí, Finalizar Proceso
+            </button>
+        </div>
+    </div>
+</div>
+
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const wizardContainer = document.querySelector('.wizard-container');
+    const convalidacionId = wizardContainer ? wizardContainer.dataset.convalidacionId : null;
+
+    // Función genérica para manejar la generación
+    function setupGeneratorButton(btnId, apiEndpoint) {
+        const btn = document.getElementById(btnId);
+        if (btn && convalidacionId) {
+            btn.addEventListener('click', function() {
+                const originalContent = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> PROCESANDO...';
+                btn.style.opacity = '0.7';
+                btn.disabled = true;
+
+                const url = `/api/presidente/convalidacion/${apiEndpoint}/generar/${convalidacionId}`;
+                window.open(url, '_blank');
+
+                setTimeout(() => {
+                    location.reload(); 
+                }, 3000);
+            });
+        }
+    }
+
+    // Configurar botones Anexo 6 (Generar y Regenerar)
+    setupGeneratorButton('btn-gen-anexo6', 'analisis');
+    setupGeneratorButton('btn-regen-anexo6', 'analisis');
+
+    // Configurar botones Anexo 7 (Generar y Regenerar)
+    setupGeneratorButton('btn-gen-anexo7', 'dictamen');
+    setupGeneratorButton('btn-regen-anexo7', 'dictamen');
+
+// --- LÓGICA DEL MODAL DE FINALIZACIÓN ---
+    const btnFinalizar = document.querySelector('.btn-finalizar'); // El botón verde de la página
+    const modal = document.getElementById('modal-confirmacion');
+    const btnCancelarModal = document.getElementById('btn-cancelar-modal');
+    const btnConfirmarModal = document.getElementById('btn-confirmar-modal');
+
+    if (btnFinalizar && modal) {
+        
+        // 1. ABRIR EL MODAL
+        btnFinalizar.addEventListener('click', function(e) {
+            e.preventDefault();
+            modal.style.display = 'flex'; // Mostrar modal
+        });
+
+        // 2. CERRAR MODAL (Cancelar)
+        btnCancelarModal.addEventListener('click', function() {
+            modal.style.display = 'none';
+        });
+
+        // Cerrar si clic fuera del modal
+        window.addEventListener('click', function(e) {
+            if (e.target == modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // 3. CONFIRMAR Y EJECUTAR (Lógica real)
+        btnConfirmarModal.addEventListener('click', function() {
+            // Efecto de carga en el botón del modal
+            const originalText = btnConfirmarModal.innerHTML;
+            btnConfirmarModal.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+            btnConfirmarModal.disabled = true;
+
+            // Llamada al Backend
+            fetch(`/api/presidente/convalidacion/finalizar/${convalidacionId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // ÉXITO
+                    window.location.href = '/presidente/convalidaciones';
+                    // Ajusta a tu ruta de inicio
+                } else {
+                    alert("Error: " + data.message);
+                    closeModalReset();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("Hubo un error de conexión.");
+                closeModalReset();
+            });
+        });
+
+        function closeModalReset() {
+            modal.style.display = 'none';
+            btnConfirmarModal.innerHTML = 'Sí, Finalizar Proceso';
+            btnConfirmarModal.disabled = false;
+        }
+    }
+});
+</script>
+{% endblock %}

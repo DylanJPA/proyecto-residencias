@@ -1,0 +1,544 @@
+{% extends base_template %}
+{% block panel_content %}
+<div class="messaging-container">
+    <div class="sub-nav-pane">
+        <button type="button" id="btn-compose-inline" class="btn-compose">Redactar</button>
+        <ul>
+            <li id="nav-recibidos" class="active"><a href="#">Recibidos</a></li>
+            <li id="nav-enviados"><a href="#">Enviados</a></li>
+            <li id="nav-papelera"><a href="#">Papelera</a></li>
+        </ul>
+    </div>
+    <div class="message-list-pane">
+        <div id="pane-header" class="pane-header">Bandeja de Entrada</div>
+        
+        <div class="search-bar-container">
+            <input type="search" id="search-input" placeholder="Buscar mensajes...">
+            <button id="search-button"><i class="fas fa-search"></i></button>
+        </div>
+
+        <ul id="message-list"></ul>
+
+        <div id="pagination-controls" class="pagination-container"></div>
+    </div>
+    <div class="message-detail-pane">
+        <div id="message-detail-content">
+            <p class="placeholder">Selecciona un mensaje para leerlo.</p>
+        </div>
+    </div>
+</div>
+
+<div id="confirm-delete-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Mover a la Papelera</h2>
+        <p>¿Estás seguro de que deseas mover este mensaje a la papelera?</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-secondary" id="cancel-delete-btn">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="confirm-delete-btn">Sí, Mover</button>
+        </div>
+    </div>
+</div>
+<div id="confirm-permanent-delete-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Eliminar Permanentemente</h2>
+        <p>¿Estás seguro? Esta acción no se puede deshacer y el mensaje se borrará definitivamente.</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-secondary" id="cancel-permanent-delete-btn">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="confirm-permanent-delete-btn">Sí, Eliminar</button>
+        </div>
+    </div>
+</div>
+<style>
+    /* Estilos existentes (no se muestran para brevedad, pero se mantienen) */
+    .messaging-container { display: flex; height: calc(100vh - 120px); background: var(--sidebar-bg); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .sub-nav-pane { width: 200px; padding: 20px; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; }
+    .message-list-pane { width: 350px; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; }
+    .pane-header { font-size: 1.2rem; font-weight: bold; padding: 20px; border-bottom: 1px solid var(--border-color); color: var(--main-text); flex-shrink: 0; }
+    .btn-compose { display: block; box-sizing: border-box; text-align: center; text-decoration: none; background-color: #28a745; color: white; border: none; padding: 12px; border-radius: 6px; width: 100%; font-size: 1rem; font-weight: bold; cursor: pointer; margin-bottom: 20px; transition: background-color 0.2s ease; }
+    .btn-compose:hover { background-color: #218838; }
+    .sub-nav-pane ul { list-style: none; padding: 0; margin: 0; }
+    .sub-nav-pane ul li a { display: block; padding: 10px 15px; text-decoration: none; color: var(--sidebar-text); border-radius: 4px; }
+    .sub-nav-pane ul li.active a { background-color: var(--sidebar-active-bg); color: var(--sidebar-active-text); font-weight: bold;}
+    #message-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex-grow: 1; }
+    #message-list li { padding: 15px 20px; border-bottom: 1px solid var(--border-color); cursor: pointer; position: relative; } /* position: relative para el ícono */
+    #message-list li:hover { background-color: var(--sidebar-hover-bg); }
+    #message-list .msg-sender { font-weight: bold; }
+    #message-list .msg-subject { color: #666; font-size: 0.9rem; }
+    #message-list .msg-email { font-size: 0.8rem; color: #888; }
+    #message-list .no-messages { padding: 30px 20px; text-align: center; color: #888; font-style: italic; cursor: default; }
+    body.dark-theme #message-list .msg-subject, body.dark-theme #message-list .msg-email { color: #aaa; }
+    .message-detail-pane { flex-grow: 1; padding: 30px; overflow-y: auto; }
+    .placeholder { text-align: center; margin-top: 50px; color: #888; }
+    #message-detail-content h2 { margin-top: 0; }
+    #message-detail-content hr { border: none; border-top: 1px solid var(--border-color); margin: 20px 0; }
+    #message-detail-content .msg-email { color: #888; }
+    body.dark-theme #message-detail-content .msg-email { color: #aaa; }
+    #message-detail-content a { color: #0056b3; text-decoration: none; font-weight: bold; }
+    #message-detail-content a:hover { text-decoration: underline; }
+    body.dark-theme #message-detail-content a { color: #8ab4f8 !important; }
+
+    /* === INICIO: NUEVOS ESTILOS === */
+    .search-bar-container { display: flex; padding: 10px 20px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+    #search-input { flex-grow: 1; padding: 8px 12px; border-radius: 5px 0 0 5px; border: 1px solid var(--border-color); border-right: none; background-color: var(--main-bg); color: var(--main-text); }
+    #search-button { padding: 8px 12px; border: 1px solid var(--border-color); background-color: var(--table-bg); color: var(--main-text); border-radius: 0 5px 5px 0; cursor: pointer; }
+
+    .pagination-container { text-align: center; padding: 15px 0; border-top: 1px solid var(--border-color); flex-shrink: 0; }
+    .pagination-container button { background: none; border: 1px solid var(--border-color); color: var(--main-text); padding: 5px 10px; margin: 0 3px; border-radius: 4px; cursor: pointer; }
+    .pagination-container button.active { background-color: var(--sidebar-active-bg); color: var(--sidebar-active-text); font-weight: bold; }
+    .pagination-container button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .delete-icon {
+        position: absolute;
+        top: 50%;
+        right: 15px;
+        transform: translateY(-50%);
+        color: #888;
+        cursor: pointer;
+        font-size: 1.1rem;
+        display: none; /* Oculto por defecto */
+    }
+    #message-list li:hover .delete-icon {
+        display: block; /* Visible solo al pasar el mouse sobre el mensaje */
+    }
+    .delete-icon:hover { color: #d93025; }
+
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-content { background-color: var(--sidebar-bg); padding: 30px 40px; border-radius: 10px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); max-width: 450px; }
+    .modal-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+    .btn { padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; border: none; }
+    .btn-secondary { background-color: #6c757d; color: white; }
+    .btn-danger { background-color: #d93025; color: white; }
+
+
+    .btn-action {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--sidebar-text); /* Usar variable de color */
+    padding: 5px 8px; /* Añadir espacio interior */
+    border-radius: 5px; /* Redondear las esquinas */
+    transition: all 0.2s ease; /* Transición suave */
+}
+.btn-action.restore:hover {
+    background-color: #28a745;
+    color: white;
+}
+.btn-action.delete-permanent:hover {
+    background-color: #d93025;
+    color: white;
+}
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #888;
+    margin-bottom: -10px; /* Ajuste para reducir espacio antes del <hr> */
+}
+.sender-info, .message-date {
+    margin: 0; /* Quitamos el margen por defecto de los párrafos */
+}
+.message-date {
+    font-size: 0.9em;
+}
+
+    /* === FIN: NUEVOS ESTILOS === */
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ==========================================================
+    // === 1. ELEMENTOS DEL DOM Y ESTADO GLOBAL ===
+    // ==========================================================
+    const elements = {
+        messageList: document.getElementById('message-list'),
+        messageDetailContent: document.getElementById('message-detail-content'),
+        searchInput: document.getElementById('search-input'),
+        searchButton: document.getElementById('search-button'),
+        paginationControls: document.getElementById('pagination-controls'),
+        paneHeader: document.getElementById('pane-header'),
+        nav: {
+            recibidos: document.getElementById('nav-recibidos'),
+            enviados: document.getElementById('nav-enviados'),
+            papelera: document.getElementById('nav-papelera'),
+        },
+        btnComposeInline: document.getElementById('btn-compose-inline')
+    };
+    let state = { currentPage: 1, currentSearchTerm: '', currentView: 'recibidos', messageToModify: null };
+    const messagesPerPage = 10;
+    const views = {
+        recibidos: { url: "{{ url_for('api_get_recibidos') }}", title: "Bandeja de Entrada" },
+        enviados: { url: "{{ url_for('api_get_enviados') }}", title: "Mensajes Enviados" },
+        papelera: { url: "{{ url_for('api_get_papelera') }}", title: "Papelera" }
+    };
+
+    // ==========================================================
+    // === 2. LÓGICA PARA LA VISTA DE BANDEJA (LEER MENSAJES) ===
+    // ==========================================================
+
+    async function loadMessagesForCurrentView() {
+        elements.messageList.style.display = 'block';
+        const view = views[state.currentView];
+        elements.paneHeader.textContent = view.title;
+        elements.messageDetailContent.innerHTML = '<p class="placeholder">Selecciona un mensaje para leerlo.</p>';
+        const searchTerm = state.currentSearchTerm.trim();
+        const url = `${view.url}?page=${state.currentPage}&search=${encodeURIComponent(searchTerm)}`;
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Error al cargar mensajes');
+            const data = await response.json();
+            renderMessageList(data.messages);
+            renderPagination(data.total);
+        } catch (error) {
+            elements.messageList.innerHTML = `<li class="no-messages">Error al cargar la bandeja.</li>`;
+            elements.paginationControls.innerHTML = '';
+        }
+    }
+
+    function renderMessageList(messages) {
+        elements.messageList.innerHTML = '';
+        if (!messages || messages.length === 0) {
+            elements.messageList.innerHTML = `<li class="no-messages">No se encontraron mensajes.</li>`;
+            return;
+        }
+        messages.forEach(msg => {
+            const li = document.createElement('li');
+            li.dataset.messageId = msg.MensajeID;
+            if (msg.Tipo) { li.dataset.messageType = msg.Tipo; }
+            let content = '', senderOrRecipientHtml = '';
+            if (state.currentView === 'papelera') {
+                const typeLabel = msg.Tipo === 'enviado' ? '[Enviado]' : '[Recibido]';
+                senderOrRecipientHtml = `<div class="msg-sender">${msg.RemitenteNombre} ${msg.RemitenteApellidoPaterno || ''} <span class="msg-type">${typeLabel}</span></div>`;
+                content = `${senderOrRecipientHtml}<div class="msg-subject">${msg.Asunto}</div><div class="message-actions"><button class="btn-action restore" title="Restaurar mensaje"><i class="fas fa-undo"></i></button><button class="btn-action delete-permanent" title="Eliminar permanentemente"><i class="fas fa-trash-alt"></i></button></div>`;
+            } else {
+                if (state.currentView === 'enviados') {
+                    senderOrRecipientHtml = `<div class="msg-sender">Para: ${msg.Receptores || 'N/A'}</div>`;
+                } else {
+                    senderOrRecipientHtml = `<div class="msg-sender">${msg.RemitenteNombre} ${msg.RemitenteApellidoPaterno || ''}</div>`;
+                }
+                content = `${senderOrRecipientHtml}<div class="msg-subject">${msg.Asunto}</div><div class="delete-icon" title="Mover a la papelera"><i class="fas fa-trash-alt"></i></div>`;
+            }
+            li.innerHTML = content;
+            elements.messageList.appendChild(li);
+        });
+    }
+
+    function renderPagination(totalMessages) {
+        elements.paginationControls.innerHTML = '';
+        const totalPages = Math.ceil(totalMessages / messagesPerPage);
+        if (totalPages <= 1) return;
+        for (let i = 1; i <= totalPages; i++) {
+            const button = document.createElement('button');
+            button.textContent = i;
+            if (i === state.currentPage) { button.classList.add('active'); button.disabled = true; }
+            button.addEventListener('click', () => { state.currentPage = i; loadMessagesForCurrentView(); });
+            elements.paginationControls.appendChild(button);
+        }
+    }
+
+    async function fetchAndRenderMessageDetail(messageId) {
+        elements.messageDetailContent.innerHTML = '<p class="placeholder">Cargando mensaje...</p>';
+        try {
+            const response = await fetch(`/api/mensaje/${messageId}`);
+            if (!response.ok) throw new Error('Error al cargar el mensaje.');
+            const detail = await response.json();
+            let attachmentsHtml = '';
+            if (detail.adjuntos && detail.adjuntos.length > 0) {
+                attachmentsHtml = '<h4>Archivos Adjuntos:</h4><ul>';
+                detail.adjuntos.forEach(att => { attachmentsHtml += `<li><a href="/descargar_adjunto/${att.AdjuntoID}" target="_blank">${att.NombreArchivoOriginal}</a></li>`; });
+                attachmentsHtml += '</ul>';
+            }
+            const fecha = new Date(detail.FechaEnvio);
+const opcionesDeFormato = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+const fechaFormateada = fecha.toLocaleDateString('es-MX', opcionesDeFormato);
+
+// 2. Construimos el nuevo HTML con un contenedor para el encabezado
+elements.messageDetailContent.innerHTML = `
+    <h2>${detail.Asunto}</h2>
+    <div class="message-header">
+        <p class="sender-info">
+            <strong>De:</strong> ${detail.RemitenteNombre} ${detail.RemitenteApellidoPaterno || ''} 
+            <span class="msg-email">&lt;${detail.RemitenteCorreo}&gt;</span>
+        </p>
+        <p class="message-date">${fechaFormateada}</p>
+    </div>
+    <hr>
+    <div>${detail.Cuerpo.replace(/\n/g, '<br>')}</div>
+    ${attachmentsHtml ? `<hr>${attachmentsHtml}` : ''}
+`;
+        } catch (error) { elements.messageDetailContent.innerHTML = `<p class="placeholder">${error.message}</p>`; }
+    }
+
+    // ==========================================================
+    // === 3. LÓGICA PARA LA VISTA DE REDACCIÓN ===
+    // ==========================================================
+
+    async function loadComposeView() {
+        elements.paneHeader.textContent = "Redactar Nuevo Mensaje";
+        elements.messageList.style.display = 'none';
+        elements.paginationControls.innerHTML = '';
+        elements.messageDetailContent.innerHTML = '<p class="placeholder">Cargando...</p>';
+        try {
+            // Usamos una ruta genérica para el formulario, ya que es un componente compartido
+            const composeRoute = "{{ url_for('api_compose_form') }}";
+            const response = await fetch(composeRoute);
+            if (!response.ok) throw new Error('No se pudo cargar el formulario.');
+            elements.messageDetailContent.innerHTML = await response.text();
+            initializeComposeForm();
+        } catch (error) {
+            elements.messageDetailContent.innerHTML = `<p class="placeholder">${error.message}</p>`;
+        }
+    }
+
+ function initializeComposeForm() {
+    const form = document.getElementById('compose-form');
+    if (!form) return;
+
+    // --- Elementos del formulario ---
+    const realFileInput = document.getElementById('attachments');
+    const fileBtn = form.querySelector('.file-btn');
+    const filePlaceholder = document.getElementById('file-placeholder');
+    const fileListContainer = document.getElementById('file-list-container');
+    const filePaginationContainer = document.getElementById('file-pagination-container');
+    const confirmSendModal = document.getElementById('confirm-send-modal');
+    const errorModal = document.getElementById('error-modal');
+    const successModal = document.getElementById('success-modal');
+    const errorModalText = document.getElementById('error-modal-text');
+
+    // --- Estado del formulario ---
+    let attachedFiles = [];
+    let fileCurrentPage = 1;
+    const filesPerPage = 3; // Límite de archivos por página
+
+    // --- FUNCIÓN DE RENDERIZADO DE ARCHIVOS (CON PAGINACIÓN) ---
+    function renderComposeFileList() {
+        fileListContainer.innerHTML = '';
+        filePaginationContainer.innerHTML = '';
+
+        if (attachedFiles.length === 0) {
+            filePlaceholder.style.display = 'inline';
+            filePlaceholder.textContent = 'Sin archivos seleccionados';
+            return;
+        }
+
+        filePlaceholder.style.display = 'none';
+        const totalPages = Math.ceil(attachedFiles.length / filesPerPage);
+        const start = (fileCurrentPage - 1) * filesPerPage;
+        const paginatedFiles = attachedFiles.slice(start, start + filesPerPage);
+
+        paginatedFiles.forEach((file, index) => {
+            const realIndex = start + index;
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            fileItem.innerHTML = `
+                <span>${file.name}</span>
+                <button type="button" class="remove-file-btn" data-index="${realIndex}">&times;</button>
+            `;
+            fileListContainer.appendChild(fileItem);
+        });
+
+        if (totalPages > 1) {
+            for (let i = 1; i <= totalPages; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.textContent = i;
+                pageBtn.className = 'file-page-btn'; // Asegúrate de tener estilos para esta clase
+                if (i === fileCurrentPage) pageBtn.classList.add('active');
+                pageBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    fileCurrentPage = i;
+                    renderComposeFileList();
+                });
+                filePaginationContainer.appendChild(pageBtn);
+            }
+        }
+    }
+
+    // --- LISTENERS DEL FORMULARIO ---
+    fileListContainer.addEventListener('click', (event) => {
+        if (event.target.classList.contains('remove-file-btn')) {
+            const index = parseInt(event.target.dataset.index, 10);
+            attachedFiles.splice(index, 1);
+            if (fileCurrentPage > Math.ceil(attachedFiles.length / filesPerPage) && fileCurrentPage > 1) {
+                fileCurrentPage--;
+            }
+            renderComposeFileList();
+        }
+    });
+
+    fileBtn.addEventListener('click', () => realFileInput.click());
+    realFileInput.addEventListener('change', () => {
+        attachedFiles.push(...realFileInput.files);
+        fileCurrentPage = Math.ceil(attachedFiles.length / filesPerPage); // Ir a la última página al añadir
+        renderComposeFileList();
+    });
+
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+        loadMessagesForCurrentView();
+    });
+
+form.addEventListener('submit', async function(event) {
+    event.preventDefault();
+    console.log('1. Formulario enviado, dentro del listener.'); // Punto de control 1
+
+    const recipients = document.getElementById('recipients').value;
+
+    if (!recipients.trim()) {
+        errorModalText.textContent = 'El campo "Para:" no puede estar vacío.';
+        errorModal.style.display = 'flex';
+        return;
+    }
+    console.log('2. Campo "Para" no está vacío.'); // Punto de control 2
+
+    // --- BLOQUE DE VALIDACIÓN ---
+    console.log('3. Intentando validar correos...'); // Punto de control 3
+    try {
+        const validationResponse = await fetch("{{ url_for('api_validate_emails') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ recipients: recipients })
+        });
+        const validationResult = await validationResponse.json();
+        if (!validationResponse.ok) {
+            errorModalText.textContent = validationResult.error;
+            errorModal.style.display = 'flex';
+            return; 
+        }
+    } catch (e) {
+        alert('Error de comunicación al validar destinatarios.');
+        return;
+    }
+    console.log('4. Validación exitosa.'); // Punto de control 4
+
+    // --- Si la validación es exitosa, continuamos ---
+    document.getElementById('summary-recipients').textContent = recipients;
+    const filesList = document.getElementById('summary-files');
+    filesList.innerHTML = attachedFiles.length > 0
+        ? attachedFiles.map(f => `<li>${f.name}</li>`).join('')
+        : '<li>Sin archivos adjuntos</li>';
+
+    confirmSendModal.style.display = 'flex';
+});
+
+    document.getElementById('confirm-send-btn').addEventListener('click', async () => {
+        confirmSendModal.style.display = 'none';
+        const formData = new FormData(form);
+        // Limpiamos los 'attachments' por defecto para añadir solo los de nuestro array
+        formData.delete('attachments'); 
+        attachedFiles.forEach(file => { formData.append('attachments', file, file.name); });
+        
+        try {
+            const response = await fetch("{{ url_for('api_enviar_mensaje') }}", { method: 'POST', body: formData });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Error desconocido.');
+            successModal.style.display = 'flex';
+        } catch (error) {
+            errorModalText.textContent = error.message;
+            errorModal.style.display = 'flex';
+        }
+    });
+
+    // Listeners para los modales
+    document.getElementById('success-modal-ok-btn').addEventListener('click', () => {
+        successModal.style.display = 'none';
+        switchView('enviados');
+    });
+    document.getElementById('error-modal-ok-btn').addEventListener('click', () => { errorModal.style.display = 'none'; });
+    document.getElementById('cancel-send-btn').addEventListener('click', () => { confirmSendModal.style.display = 'none'; });
+}
+
+    // ==========================================================
+    // === 4. MANEJADORES DE EVENTOS Y FUNCIONES AUXILIARES ===
+    // ==========================================================
+    
+    function handleSearch() {
+        state.currentPage = 1;
+        state.currentSearchTerm = elements.searchInput.value;
+        loadMessagesForCurrentView();
+    }
+
+    function switchView(viewName) {
+        if (state.currentView === viewName && elements.messageList.style.display !== 'none') return;
+        elements.messageList.style.display = 'block';
+        state.currentView = viewName;
+        state.currentPage = 1;
+        state.currentSearchTerm = '';
+        elements.searchInput.value = '';
+        Object.values(elements.nav).forEach(navEl => navEl.classList.remove('active'));
+        elements.nav[viewName].classList.add('active');
+        loadMessagesForCurrentView();
+    }
+
+    async function updateStatus(url, messageId, newStatus) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message_id: messageId, new_status: newStatus })
+            });
+            if (!response.ok) throw new Error('La operación falló.');
+            loadMessagesForCurrentView();
+        } catch (error) { alert(error.message); }
+    }
+
+    async function permanentDelete(messageId) {
+        try {
+            const response = await fetch("{{ url_for('api_eliminar_permanente') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message_id: messageId })
+            });
+            if (!response.ok) throw new Error('No se pudo eliminar el mensaje.');
+            loadMessagesForCurrentView();
+        } catch (error) { alert(error.message); }
+    }
+    
+    elements.messageList.addEventListener('click', async (event) => {
+        const li = event.target.closest('li');
+        if (!li || !li.dataset.messageId) return;
+        state.messageToModify = { id: li.dataset.messageId, type: li.dataset.messageType };
+        if (event.target.closest('.restore')) {
+            const newStatus = state.messageToModify.type === 'enviado' ? 'Enviado' : 'Leído';
+            const url = state.messageToModify.type === 'enviado' ? "{{ url_for('api_actualizar_estado_remitente') }}" : "{{ url_for('api_actualizar_estado_mensaje') }}";
+            await updateStatus(url, state.messageToModify.id, newStatus);
+        } else if (event.target.closest('.delete-permanent')) {
+            document.getElementById('confirm-permanent-delete-modal').style.display = 'flex';
+        } else if (event.target.closest('.delete-icon')) {
+            document.getElementById('confirm-delete-modal').style.display = 'flex';
+        } else {
+            fetchAndRenderMessageDetail(state.messageToModify.id);
+        }
+    });
+
+    // Listeners para los modales de la bandeja
+    document.getElementById('cancel-delete-btn').addEventListener('click', () => { document.getElementById('confirm-delete-modal').style.display = 'none'; });
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+        if (!state.messageToModify) return;
+        let url = (state.currentView === 'enviados') ? "{{ url_for('api_actualizar_estado_remitente') }}" : "{{ url_for('api_actualizar_estado_mensaje') }}";
+        await updateStatus(url, state.messageToModify.id, 'Eliminado');
+        document.getElementById('confirm-delete-modal').style.display = 'none';
+    });
+    document.getElementById('cancel-permanent-delete-btn').addEventListener('click', () => { document.getElementById('confirm-permanent-delete-modal').style.display = 'none'; });
+    document.getElementById('confirm-permanent-delete-btn').addEventListener('click', async () => {
+        if (!state.messageToModify) return;
+        if (state.messageToModify.type === 'enviado') {
+            const url = "{{ url_for('api_actualizar_estado_remitente') }}";
+            await updateStatus(url, state.messageToModify.id, 'Depurado');
+        } else {
+            await permanentDelete(state.messageToModify.id);
+        }
+        document.getElementById('confirm-permanent-delete-modal').style.display = 'none';
+    });
+
+    // --- ASIGNACIÓN DE EVENTOS PRINCIPALES ---
+    elements.btnComposeInline.addEventListener('click', loadComposeView);
+    elements.searchButton.addEventListener('click', handleSearch);
+    elements.searchInput.addEventListener('keyup', (event) => { if (event.key === 'Enter') handleSearch(); });
+    elements.nav.recibidos.addEventListener('click', () => switchView('recibidos'));
+    elements.nav.enviados.addEventListener('click', () => switchView('enviados'));
+    elements.nav.papelera.addEventListener('click', () => switchView('papelera'));
+    
+    // --- CARGA INICIAL ---
+    loadMessagesForCurrentView();
+});
+</script>
+{% endblock %}

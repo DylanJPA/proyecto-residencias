@@ -1,0 +1,929 @@
+{% extends base_template %}
+
+{% block panel_content %}
+<style>
+    /* Estilos Generales */
+    .firmas-container {
+        padding: 20px;
+        background-color: var(--sidebar-bg);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        color: var(--main-text);
+        min-height: 80vh;
+    }
+
+    .header-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 15px;
+    }
+
+    /* Tabla Estilizada */
+    .docs-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    .docs-table th {
+        color: var(--sidebar-text);
+        font-weight: 600;
+        padding: 15px;
+        text-align: left;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .docs-table td {
+        background-color: var(--main-bg);
+        padding: 15px;
+        vertical-align: middle;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .docs-table tr td:first-child {
+        border-top-left-radius: 8px;
+        border-bottom-left-radius: 8px;
+    }
+
+    .docs-table tr td:last-child {
+        border-top-right-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+
+    /* Badges */
+    .badge-status {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .status-pendiente {
+        background-color: #fff3e0;
+        color: #ef6c00;
+    }
+
+    .status-realizado {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    body.dark-theme .status-pendiente {
+        background-color: #4a3b2a;
+        color: #ffb74d;
+    }
+
+    body.dark-theme .status-realizado {
+        background-color: #1b3e20;
+        color: #a5d6a7;
+    }
+
+    /* Botones Acciones */
+    .btn-icon {
+        border: none;
+        background: transparent;
+        color: var(--sidebar-text);
+        padding: 5px 10px;
+        border-radius: 5px;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .btn-icon:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-icon.view:hover {
+        color: #0d6efd;
+    }
+
+    .btn-icon.sign {
+        color: #ff9800;
+    }
+
+    .btn-icon.sign:hover {
+        color: #e65100;
+        background-color: #fff3e0;
+    }
+
+    .btn-icon.delete:hover {
+        color: #dc3545;
+        background-color: #ffebee;
+    }
+
+    /* MODAL ESTILOS */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+        background: var(--sidebar-bg);
+        color: var(--sidebar-text);
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .modal-header {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+
+    .modal-body {
+        margin-bottom: 25px;
+    }
+
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .drop-area {
+        border: 2px dashed var(--border-color);
+        padding: 40px;
+        text-align: center;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: border-color 0.2s;
+    }
+
+    .drop-area:hover {
+        border-color: #0d6efd;
+    }
+
+    .preview-container {
+        height: 60vh;
+        background: #333;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: white;
+    }
+
+    iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+
+    /* DARK MODE OVERRIDES */
+    body.dark-theme .form-control,
+    body.dark-theme .form-select {
+        background-color: var(--main-bg);
+        border-color: var(--border-color);
+        color: var(--main-text);
+    }
+
+    body.dark-theme .form-control:focus,
+    body.dark-theme .form-select:focus {
+        background-color: var(--sidebar-bg);
+        border-color: #0d6efd;
+        color: var(--main-text);
+    }
+
+    body.dark-theme .input-group-text {
+        background-color: var(--main-bg);
+        border-color: var(--border-color);
+    }
+
+    body.dark-theme .text-muted {
+        color: #adb5bd !important;
+    }
+
+    /* Pagination Dark Mode */
+    body.dark-theme .btn-outline-secondary {
+        border-color: var(--border-color);
+        color: var(--sidebar-text);
+    }
+
+    body.dark-theme .btn-outline-secondary:hover:not(:disabled) {
+        background-color: var(--border-color);
+        color: var(--main-text);
+    }
+
+    body.dark-theme .btn-outline-secondary:disabled {
+        background-color: transparent;
+        color: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Fix Placeholder in Dark Mode */
+    body.dark-theme .form-control::placeholder {
+        color: #adb5bd;
+        opacity: 1;
+        /* Firefox Override */
+    }
+</style>
+
+<div class="firmas-container">
+    <div class="header-actions">
+        <div>
+            <h2>Gestión de Expedientes</h2>
+            <p class="text-muted m-0">Administra y firma tus documentos oficiales.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openStep1()">
+            <i class="fas fa-plus-circle me-2"></i> Nuevo Expediente
+        </button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-transparent border-end-0"><i
+                        class="fas fa-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0"
+                    placeholder="Buscar por nombre..." onkeyup="applyFilters()">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <select id="filterMonth" class="form-select" onchange="applyFilters()">
+                <option value="">Mes (Todos)</option>
+                <option value="01">Enero</option>
+                <option value="02">Febrero</option>
+                <option value="03">Marzo</option>
+                <option value="04">Abril</option>
+                <option value="05">Mayo</option>
+                <option value="06">Junio</option>
+                <option value="07">Julio</option>
+                <option value="08">Agosto</option>
+                <option value="09">Septiembre</option>
+                <option value="10">Octubre</option>
+                <option value="11">Noviembre</option>
+                <option value="12">Diciembre</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="filterYear" class="form-select" onchange="applyFilters()">
+                <option value="">Año (Todos)</option>
+                <script>
+                    const currentYear = new Date().getFullYear();
+                    for (let i = currentYear; i >= 2024; i--) {
+                        document.write(`<option value="${i}">${i}</option>`);
+                    }
+                </script>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="filterStatus" class="form-select" onchange="applyFilters()">
+                <option value="">Estado (Todos)</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="Realizado">Firmado</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Tabla de Documentos -->
+    {% if documentos %}
+    <div class="table-responsive">
+        <table class="docs-table" id="tabla-firmas">
+            <thead>
+                <tr>
+                    <th>Expediente</th>
+                    <th>Fecha Subida</th>
+                    <th>Estado Firma</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-body">
+                {% for doc in documentos %}
+                <tr class="doc-row" data-name="{{ doc.NombreCaso|lower }}"
+                    data-date="{{ doc.FechaSubida.strftime('%Y-%m-%d') }}" data-status="{{ doc.Estado }}">
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-file-pdf fa-2x text-danger me-3"></i>
+                            <div>
+                                <div class="fw-bold">{{ doc.NombreCaso }}</div>
+                                <div class="small text-muted">ID: #{{ doc.ID }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ doc.FechaSubida.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td>
+                        {% if doc.Estado == 'Realizado' %}
+                        <span class="badge-status status-realizado">
+                            <i class="fas fa-check-circle"></i> Firmado
+                        </span>
+                        {% else %}
+                        <span class="badge-status status-pendiente">
+                            <i class="fas fa-clock"></i> Pendiente
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('static', filename=doc.ArchivoPDF) }}" target="_blank" class="btn-icon view"
+                            title="Ver Documento">
+                            <i class="fas fa-eye"></i>
+                        </a>
+
+                        {% if firma_existente and doc.Estado != 'Realizado' %}
+                        <!-- Botón Firmar (Solo pendientes) -->
+                        <button class="btn-icon sign" data-id="{{ doc.ID }}" data-name="{{ doc.NombreCaso }}"
+                            onclick="handleClickFirmar(this)" title="Firmar Documento">
+                            <i class="fas fa-file-signature"></i>
+                        </button>
+                        {% elif firma_existente and doc.Estado == 'Realizado' %}
+                        <!-- Botón Deshabilitado (Ya firmado) -->
+                        <button class="btn-icon text-success" title="Documento ya firmado" disabled>
+                            <i class="fas fa-check-double"></i>
+                        </button>
+                        {% else %}
+                        <button class="btn-icon text-muted" title="No tienes firma configurada" disabled>
+                            <i class="fas fa-file-signature"></i>
+                        </button>
+                        {% endif %}
+
+                        <button class="btn-icon delete" data-id="{{ doc.ID }}" onclick="confirmarEliminacion(this)"
+                            title="Eliminar">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Paginación -->
+    <div id="pagination-controls" class="d-flex justify-content-between align-items-center mt-4">
+        <span class="text-muted small" id="page-info">Mostrando 0 de 0</span>
+        <div>
+            <button class="btn btn-sm btn-outline-secondary me-1" id="btnPrev" onclick="changePage(-1)" disabled>
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" id="btnNext" onclick="changePage(1)" disabled>
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="mb-3 text-muted" style="font-size: 4rem; opacity: 0.3;">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <h4>No hay expedientes</h4>
+        <p class="text-muted">Crea uno nuevo para comenzar.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- MODAL 1: SELECCIONAR PDF -->
+<div id="modal-step1" class="modal-overlay">
+    <div class="modal-card" style="max-width: 500px;">
+        <div class="modal-header">Subir Documento</div>
+        <div class="modal-body">
+            <div class="drop-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-primary"></i>
+                <p class="m-0 fw-bold">Selecciona o arrastra tu PDF</p>
+                <small class="text-muted">Solo archivos .pdf</small>
+                <input type="file" id="fileInput" accept=".pdf" style="display: none;"
+                    onchange="handleFileSelect(this)">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModals()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: CONFIRMAR Y NOMBRAR -->
+<div id="modal-step2" class="modal-overlay">
+    <div class="modal-card" style="max-width: 800px;">
+        <div class="modal-header">Confirmar Expediente</div>
+        <div class="modal-body">
+            <div class="row">
+                <div class="col-md-7">
+                    <label class="mb-2 fw-bold text-muted">Vista Previa:</label>
+                    <div class="preview-container">
+                        <object id="pdfPreview" data="" type="application/pdf" width="100%" height="100%">
+                            <p>Tu navegador no puede mostrar este PDF.</p>
+                        </object>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Nombre del Expediente</label>
+                        <input type="text" id="nombreCasoInput" class="form-control p-3"
+                            placeholder="Ej. Oficio de Liberación #123">
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Verifica que sea el documento correcto antes de guardar.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="backToStep1()">Atrás</button>
+            <button class="btn btn-primary px-4" id="btnGuardar" onclick="guardarExpediente()">
+                <i class="fas fa-save me-2"></i> Guardar Expediente
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: POSICIONAMIENTO DE FIRMA -->
+<div id="modal-step3" class="modal-overlay">
+    <div class="modal-card" style="max-width: 900px;">
+        <div class="modal-header">Posicionar Firma</div>
+        <div class="modal-body">
+            <!-- Instrucciones -->
+            <div id="step3-instructions" class="alert alert-warning mb-3">
+                <i class="fas fa-arrows-alt me-2"></i>
+                Haz <strong>clic</strong> en el lugar donde quieres estampar tu firma.
+            </div>
+
+            <!-- Canvas Container (Interactivo) -->
+            <div id="pdfContainer"
+                style="overflow: auto; max-height: 60vh; border: 1px solid #444; background: #555; display: flex; justify-content: center; padding: 10px;">
+
+                <div id="canvas-wrapper" style="position: relative; box-shadow: 0 0 15px rgba(0,0,0,0.5);">
+                    <canvas id="the-canvas"
+                        style="display: block; direction: ltr; cursor: crosshair; background: white;"></canvas>
+
+                    <!-- Indicador de Firma Visual (Absoluto al Wrapper) -->
+                    <div id="signature-indicator"
+                        style="position: absolute; width: 100px; height: 50px; border: 2px solid #ff0000; background: rgba(255, 0, 0, 0.1); display: none; pointer-events: none; justify-content: center; align-items: center; color: #ff0000; font-weight: bold; font-size: 0.8rem; z-index: 10; box-shadow: 0 0 5px rgba(255,0,0,0.3);">
+                        FIRMA AQUÍ
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Preview Container (Resultado) -->
+            <div id="previewContainer"
+                style="display: none; height: 60vh; background: #333; border-radius: 8px; overflow: hidden;">
+                <iframe id="previewFrame" style="width: 100%; height: 100%; border: none;"></iframe>
+            </div>
+
+            <div id="preview-loading" style="display: none; text-align: center; padding: 20px;">
+                <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                <p class="mt-2 text-muted">Generando vista previa...</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCancelarFirma" onclick="closeModals()">Cancelar</button>
+            <button class="btn btn-warning" id="btnReintentar" style="display: none;"
+                onclick="reiniciarPosicionamiento()">
+                <i class="fas fa-undo me-2"></i> Corregir
+            </button>
+            <button class="btn btn-primary" id="btnPrevisualizar" onclick="solicitarPrevisualizacion()">
+                <i class="fas fa-eye me-2"></i> Ver Vista Previa
+            </button>
+            <button class="btn btn-success" id="btnConfirmarFinal" style="display: none;"
+                onclick="confirmarFirmaFinal()">
+                <i class="fas fa-check-double me-2"></i> Confirmar Firma
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: CONFIRMAR ELIMINACIÓN -->
+<div id="modal-step4" class="modal-overlay">
+    <div class="modal-card" style="max-width: 400px; text-align: center;">
+        <div class="modal-body">
+            <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+            <h4>¿Eliminar Expediente?</h4>
+            <p class="text-muted">Esta acción no se puede deshacer.</p>
+        </div>
+        <div class="modal-footer justify-content-center">
+            <button class="btn btn-secondary" onclick="closeModals()">Cancelar</button>
+            <button class="btn btn-danger" id="btnConfirmarEliminar" onclick="ejecutarEliminacion()">
+                <i class="fas fa-trash-alt me-2"></i> Eliminar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- PDF.js Legacy (Compatible) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+    let currentDocId = null;
+    let pdfDoc = null;
+    let pageNum = 1;
+    let scale = 1.0; // Zoom base
+    let canvas = document.getElementById('the-canvas');
+    let ctx = canvas.getContext('2d');
+    let signatureCoords = null; // {x, y} en PDF pts
+    let viewport = null;
+
+    // --- LOGICA MODALES ---
+    let selectedFile = null;
+
+    function openStep1() {
+        document.getElementById('modal-step1').style.display = 'flex';
+        document.getElementById('modal-step2').style.display = 'none';
+        document.getElementById('modal-step3').style.display = 'none';
+        document.getElementById('modal-step4').style.display = 'none';
+        selectedFile = null;
+        document.getElementById('fileInput').value = '';
+    }
+
+    function closeModals() {
+        document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+    }
+
+    function handleFileSelect(input) {
+        if (input.files && input.files[0]) {
+            selectedFile = input.files[0];
+            goToStep2();
+        }
+    }
+
+    // Drag & Drop
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#0d6efd'; });
+    dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--border-color)'; });
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--border-color)';
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            selectedFile = e.dataTransfer.files[0];
+            goToStep2();
+        }
+    });
+
+    function goToStep2() {
+        if (!selectedFile) return;
+        const fileURL = URL.createObjectURL(selectedFile);
+        const viewer = document.getElementById('pdfPreview');
+        viewer.data = fileURL;
+        document.getElementById('modal-step1').style.display = 'none';
+        document.getElementById('modal-step2').style.display = 'flex';
+        document.getElementById('nombreCasoInput').focus();
+    }
+
+    function backToStep1() {
+        document.getElementById('modal-step2').style.display = 'none';
+        document.getElementById('modal-step1').style.display = 'flex';
+    }
+
+    async function guardarExpediente() {
+        const nombre = document.getElementById('nombreCasoInput').value.trim();
+        if (!nombre) { alert("Nombre requerido."); return; }
+        if (!selectedFile) return;
+
+        const btn = document.getElementById('btnGuardar');
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+
+        const formData = new FormData();
+        formData.append('archivo_pdf', selectedFile);
+        formData.append('nombre_caso', nombre);
+
+        try {
+            const res = await fetch("{{ url_for('nuevas_funciones_bp.subir_pdf_firmas') }}", { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) location.reload();
+            else { alert(data.error); btn.disabled = false; btn.innerHTML = originalText; }
+        } catch (e) { alert("Error de conexión"); btn.disabled = false; btn.innerHTML = originalText; }
+    }
+
+    // --- FIRMADO MANUAL Y PREVIEW (PASO 3) ---
+    async function handleClickFirmar(btn) {
+        const id = btn.getAttribute('data-id');
+        const nombre = btn.getAttribute('data-name');
+
+        // Buscar ruta relativa en la fila
+        const row = btn.closest('tr');
+        const viewLink = row.querySelector('.btn-icon.view');
+        // El HREF suele ser /static/uploadsPDF/...
+        const href = viewLink.getAttribute('href');
+
+        firmarDocumento(id, nombre, href);
+    }
+
+    // Función auxiliar para resetear UI del modal 3
+    function resetModal3UI() {
+        document.getElementById('pdfContainer').style.display = 'flex';
+        document.getElementById('previewContainer').style.display = 'none';
+        document.getElementById('preview-loading').style.display = 'none';
+
+        document.getElementById('btnPrevisualizar').style.display = 'inline-block';
+        document.getElementById('btnReintentar').style.display = 'none';
+        document.getElementById('btnConfirmarFinal').style.display = 'none';
+        document.getElementById('step3-instructions').style.display = 'block';
+
+        document.getElementById('signature-indicator').style.display = 'none';
+    }
+
+    async function firmarDocumento(id, nombre, href) {
+        currentDocId = id;
+        signatureCoords = null; // Reset
+
+        resetModal3UI();
+        document.getElementById('modal-step3').style.display = 'flex';
+
+        if (!href) {
+            alert("Error: No se puede cargar el documento.");
+            return;
+        }
+
+        try {
+            const loadingTask = pdfjsLib.getDocument(href);
+            pdfDoc = await loadingTask.promise;
+            pageNum = pdfDoc.numPages; // Default last page
+            renderPage(pageNum);
+        } catch (err) {
+            console.error(err);
+            alert("Error cargando vista previa");
+            closeModals();
+        }
+    }
+
+    async function renderPage(num) {
+        const page = await pdfDoc.getPage(num);
+
+        // --- CAMBIO: USAR TAMAÑO ORIGINAL (SCALE = 1.0) ---
+        // El usuario reportó distorsión ("chato"). Al usar escala 1.0 aseguramos 
+        // la relación de aspecto correcta y coordenadas 1:1.
+        scale = 1.0;
+
+        viewport = page.getViewport({ scale: scale });
+
+        // Ajustar canvas a las dimensiones exactas del Viewport
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        // Forzar estilos CSS para evitar que contenedores externos lo redimensionen/aplasten
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
+
+        const renderContext = { canvasContext: ctx, viewport: viewport };
+        await page.render(renderContext).promise;
+        setupSignaturePlacement();
+    }
+
+    function setupSignaturePlacement() {
+        const indicator = document.getElementById('signature-indicator');
+        indicator.style.display = 'none';
+
+        const SIG_W_PTS = 100;
+        const SIG_H_PTS = 50;
+
+        canvas.onclick = function (e) {
+            // Usar offsetX/offsetY: Relativo al propio Canvas (ignorando scroll y bordes externos)
+            // Esto es mucho más seguro que clientX - rect.left
+            const x_click = e.offsetX;
+            const y_click = e.offsetY;
+
+            const indW = SIG_W_PTS * scale;
+            const indH = SIG_H_PTS * scale;
+
+            // Posicionar visualmente (centrado en el click)
+            indicator.style.width = indW + 'px';
+            indicator.style.height = indH + 'px';
+            indicator.style.left = (x_click - indW / 2) + 'px';
+            indicator.style.top = (y_click - indH / 2) + 'px';
+            indicator.style.display = 'flex';
+
+            // --- CÁLCULO DE COORDENADAS PDF ---
+            // 1. Obtener esquina inferior izquierda visual (Visualmente)
+            const x_visual_left = x_click - (indW / 2);
+            const y_visual_bottom = y_click + (indH / 2);
+
+            // 2. Convertir a PDF Points (Sin invertir Y, solo escalando)
+            //    Viewport.height - y_visual invierte el eje Y a Bottom-Up
+            const x_pdf = x_visual_left / scale;
+            const y_pdf = (viewport.height - y_visual_bottom) / scale;
+
+            signatureCoords = { x: x_pdf, y: y_pdf, width: SIG_W_PTS, height: SIG_H_PTS };
+        };
+    }
+
+    // --- NUEVO FLUJO: PREVIEW -> CONFIRMAR ---
+
+    async function solicitarPrevisualizacion() {
+        if (!signatureCoords) {
+            if (!confirm("No seleccionaste una posición. ¿Usar posición automática?")) return;
+        }
+
+        // UI Loading
+        document.getElementById('pdfContainer').style.display = 'none';
+        document.getElementById('preview-loading').style.display = 'block';
+        document.getElementById('step3-instructions').style.display = 'none';
+        document.getElementById('btnPrevisualizar').style.display = 'none';
+
+        let payload = { id: currentDocId, page_index: pageNum - 1 }; // 0-based index
+        if (signatureCoords) payload.manual_coords = signatureCoords;
+
+        try {
+            const res = await fetch('/previsualizar-firma', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+
+                document.getElementById('preview-loading').style.display = 'none';
+                document.getElementById('previewContainer').style.display = 'block';
+                document.getElementById('previewFrame').src = url;
+
+                // Show Confirm/Retry
+                document.getElementById('btnReintentar').style.display = 'inline-block';
+                document.getElementById('btnConfirmarFinal').style.display = 'inline-block';
+
+            } else {
+                const data = await res.json();
+                alert("Error: " + data.error);
+                reiniciarPosicionamiento();
+            }
+
+        } catch (e) {
+            alert("Error de conexión");
+            reiniciarPosicionamiento();
+        }
+    }
+
+    function reiniciarPosicionamiento() {
+        resetModal3UI();
+    }
+
+    async function confirmarFirmaFinal() {
+        const btn = document.getElementById('btnConfirmarFinal');
+        let payload = { id: currentDocId, page_index: pageNum - 1 };
+        if (signatureCoords) payload.manual_coords = signatureCoords;
+
+        btn.disabled = true;
+        btn.innerHTML = 'Guardando...';
+
+        try {
+            const res = await fetch('/firmar-documento-existente', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (data.success) location.reload();
+            else { alert(data.error); btn.disabled = false; btn.innerHTML = 'Confirmar Firma'; }
+        } catch (e) { alert("Error"); btn.disabled = false; btn.innerHTML = 'Confirmar Firma'; }
+    }
+
+    // --- ELIMINACION CONFIRMADA (PASO 4) ---
+    let idEliminar = null;
+
+    function confirmarEliminacion(btn) {
+        idEliminar = btn.getAttribute('data-id');
+        document.getElementById('modal-step4').style.display = 'flex';
+    }
+
+    async function ejecutarEliminacion() {
+        if (!idEliminar) return;
+
+        const btn = document.getElementById('btnConfirmarEliminar');
+        btn.disabled = true;
+        btn.innerHTML = 'Eliminando...';
+
+        try {
+            const res = await fetch("{{ url_for('nuevas_funciones_bp.eliminar_pdf_firma') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: idEliminar })
+            });
+            if ((await res.json()).success) location.reload();
+            else { alert("Error eliminando"); closeModals(); btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash-alt me-2"></i> Eliminar'; }
+        } catch (e) { alert("Error"); closeModals(); }
+    }
+
+    // --- FILTROS Y PAGINACIÓN ---
+    let currentPage = 1;
+    const itemsPerPage = 8;
+    let filteredRows = [];
+
+    function applyFilters() {
+        const searchText = document.getElementById('searchInput').value.toLowerCase();
+        const filterMonth = document.getElementById('filterMonth').value;
+        const filterYear = document.getElementById('filterYear').value;
+        const filterStatus = document.getElementById('filterStatus').value;
+
+        const rows = document.querySelectorAll('.doc-row');
+        filteredRows = [];
+
+        rows.forEach(row => {
+            const name = row.getAttribute('data-name');
+            const dateStr = row.getAttribute('data-date'); // YYYY-MM-DD
+            const status = row.getAttribute('data-status');
+
+            // Fecha Logic
+            let monthMatch = true;
+            let yearMatch = true;
+
+            if (dateStr) {
+                const [y, m, d] = dateStr.split('-');
+                if (filterMonth && m !== filterMonth) monthMatch = false;
+                if (filterYear && y !== filterYear) yearMatch = false;
+            }
+
+            const nameMatch = name.includes(searchText);
+
+            // Status Logic (Pendiente vs Realizado)
+            // Backend outputs: 'Pendiente', 'Realizado'
+            let statusMatch = true;
+            if (filterStatus) {
+                if (filterStatus === 'Pendiente' && status === 'Realizado') statusMatch = false;
+                if (filterStatus === 'Realizado' && status !== 'Realizado') statusMatch = false;
+            }
+
+            if (nameMatch && monthMatch && yearMatch && statusMatch) {
+                row.style.display = ''; // Visibilidad controlada por renderTable
+                filteredRows.push(row);
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Reset visual sorting if needed, but for now just filter.
+        // Also reset page
+        currentPage = 1;
+        renderTable();
+    }
+
+    function renderTable() {
+        const rows = document.querySelectorAll('.doc-row');
+        // Ocultar todas primero
+        rows.forEach(r => r.style.display = 'none');
+
+        const totalItems = filteredRows.length;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+        // Validar página actual
+        if (currentPage < 1) currentPage = 1;
+        if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+        // Calcular índices
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+
+        // Mostrar solo las de la página actual
+        const itemsToShow = filteredRows.slice(start, end);
+        itemsToShow.forEach(row => row.style.display = '');
+
+        // Actualizar Info y Botones
+        const startInfo = totalItems === 0 ? 0 : start + 1;
+        const endInfo = end > totalItems ? totalItems : end;
+
+        const infoEl = document.getElementById('page-info');
+        if (infoEl) infoEl.textContent = `Mostrando ${startInfo} - ${endInfo} de ${totalItems} expedientes`;
+
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+
+        if (btnPrev) btnPrev.disabled = currentPage === 1;
+        if (btnNext) btnNext.disabled = currentPage === totalPages || totalPages === 0;
+    }
+
+    function changePage(delta) {
+        currentPage += delta;
+        renderTable();
+    }
+
+    // Inicializar al cargar
+    document.addEventListener('DOMContentLoaded', () => {
+        applyFilters();
+    });
+
+</script>
+{% endblock %}

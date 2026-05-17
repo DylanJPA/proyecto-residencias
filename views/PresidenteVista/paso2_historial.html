@@ -1,0 +1,473 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    /* --- Estilos del Wizard (Sin cambios) --- */
+    .wizard-container { padding: 25px 35px; background-color: var(--sidebar-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; }
+    .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 30px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+    .stepper .step { flex: 1; text-align: center; color: var(--sidebar-text); position: relative; }
+    .stepper .step .step-number { width: 30px; height: 30px; border-radius: 50%; background-color: var(--main-bg); border: 2px solid var(--border-color); display: inline-block; line-height: 26px; font-weight: bold; margin-bottom: 5px; transition: all 0.2s ease; }
+    .stepper .step a { text-decoration: none; color: inherit; display: block; }
+    .stepper .step.completed .step-number { border-color: #28a745; color: #28a745; cursor: pointer; }
+    .stepper .step.completed a:hover .step-number { background-color: #e9f5ec; }
+    .stepper .step.completed a:hover .step-title { color: var(--main-text); }
+    .stepper .step.active .step-number { background-color: #28a745; border-color: #28a745; color: white; cursor: default; }
+    .stepper .step.active .step-title { color: var(--main-text); font-weight: bold; }
+    .step-content { flex-grow: 1; }
+    .step-content h2 { font-size: 1.5rem; margin-top: 0; margin-bottom: 10px; }
+    .step-content p.instructions { font-size: 1rem; color: var(--sidebar-text); margin-bottom: 30px; }
+    .wizard-actions { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+    .wizard-actions .btn { padding: 10px 25px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none; }
+    .btn-cancel { background-color: #6c757d; color: white; }
+    .btn-next { background-color: #28a745; color: white; }
+
+    /* --- Modales (Sin cambios) --- */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-content { background-color: var(--sidebar-bg); padding: 30px 40px; border-radius: 10px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); max-width: 450px; }
+    .modal-content h2 { margin-top: 0; color: var(--main-text); }
+    .modal-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
+    .modal-buttons .btn { padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: bold; border: none; }
+    .modal-buttons .btn-secondary { background-color: #6c757d; color: white; }
+    .modal-buttons .btn-danger { background-color: #d93025; color: white; }
+    
+    /* === INICIO DE NUEVOS ESTILOS === */
+
+    /* --- Nueva sección de subida --- */
+    .upload-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: var(--main-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    .upload-section p {
+        margin: 0;
+        font-size: 1rem;
+        color: var(--sidebar-text);
+    }
+    .btn-upload {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    #historial-file-input { display: none; }
+    
+    /* --- Nueva lista de documentos --- */
+    .document-list-section { margin-bottom: 30px; }
+    .document-list-section h3 { font-size: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; }
+    .document-list { list-style: none; padding: 0; margin: 0; }
+    .document-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 10px;
+        background-color: var(--main-bg);
+    }
+    .document-item.active { /* Para resaltar el archivo seleccionado */
+        border-color: #007bff;
+        box-shadow: 0 0 5px rgba(0,123,255,0.3);
+    }
+    .document-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-weight: 500;
+    }
+    .document-info i { font-size: 1.5rem; color: #d93025; } /* Icono de PDF */
+    .document-actions .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+        margin-left: 10px;
+    }
+    .btn-view-materias { background-color: var(--sidebar-hover-bg); color: var(--main-text); border: 1px solid var(--border-color); }
+    .btn-delete-doc { background-color: transparent; color: var(--sidebar-text); }
+    .btn-delete-doc:hover { background-color: #d93025; color: white; }
+
+    /* --- Tabla de Materias (Casi sin cambios) --- */
+    .materias-section { margin-top: 30px; }
+    .materias-section h3 { font-size: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; }
+    .materias-table { width: 100%; border-collapse: collapse; }
+    .materias-table th, .materias-table td { border: 1px solid var(--border-color); padding: 10px 12px; text-align: left; }
+    .materias-table th { background-color: var(--main-bg); font-weight: bold; }
+    .materias-table tbody tr:nth-child(even) { background-color: var(--sidebar-hover-bg); }
+    body.dark-theme .materias-table th { background-color: #2a3444; }
+    body.dark-theme .materias-table tbody tr:nth-child(even) { background-color: #2a3444; }
+    .no-materias { text-align: center; color: var(--sidebar-text); font-style: italic; padding: 20px; }
+
+    /* --- Paginación (Sin cambios) --- */
+    .pagination-container { display: flex; justify-content: center; align-items: center; padding: 20px 0; margin-top: 20px; border-top: 1px solid var(--border-color); flex-shrink: 0; }
+    .pagination-container a, .pagination-container span { color: var(--sidebar-text); text-decoration: none; padding: 8px 14px; margin: 0 4px; border: 1px solid var(--border-color); border-radius: 6px; transition: all 0.2s ease; background-color: var(--main-bg); font-weight: 500; }
+    .pagination-container a:hover { background-color: var(--sidebar-hover-bg); border-color: var(--sidebar-active-text); color: var(--main-text); }
+    .pagination-container a.active { background-color: #28a745; color: white; border-color: #28a745; font-weight: bold; }
+    .pagination-container a.disabled { pointer-events: none; opacity: 0.5; background-color: var(--border-color); }
+    .pagination-container span { border: none; background: none; padding: 8px 5px; }
+    /* === FIN DE NUEVOS ESTILOS === */
+</style>
+
+<div class="wizard-container" data-convalidacion-id="{{ proceso.ConvalidacionID }}">
+    <ul class="stepper">
+        {% set titulos = ['Cargar Anexo V', 'Cargar Historial', 'Análisis', 'Veredicto'] %}
+        {% for i in range(4) %}
+            {% set paso_num = i + 1 %}
+            {% set es_paso_actual = (paso_num == paso_actual_num) %}
+            {% set es_paso_completado = (i < indice_completado) %}
+            {% set es_clickeable = (i <= indice_completado) %}
+            <li class="step {{ 'active' if es_paso_actual else '' }} {{ 'completed' if es_paso_completado else '' }}">
+                {% if es_clickeable and not es_paso_actual %}
+                    <a href="{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID, mostrar_paso=paso_num) }}">
+                        <div class="step-number">{{ paso_num }}</div>
+                        <div class="step-title">{{ titulos[i] }}</div>
+                    </a>
+                {% else %}
+                    <div class="step-number">{{ paso_num }}</div>
+                    <div class="step-title">{{ titulos[i] }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    
+    <div class="wizard-container" data-convalidacion-id="{{ proceso.ConvalidacionID }}">
+    <div class="step-content">
+        <h2>Paso 2: Cargar Historial Académico</h2>
+        <form id="upload-historial-form" enctype="multipart/form-data" style="margin: 0;">
+            <input type="file" id="historial-file-input" name="historial_pdf" accept=".pdf">
+            
+            <div class="upload-section">
+                <p>¿Necesitas añadir otro historial académico?</p>
+                <div id="upload-loading" style="display: none; color: #007bff; font-weight: bold;">
+                    <i class="fas fa-spinner fa-spin"></i> Subiendo archivo...
+                </div>
+                <label for="historial-file-input" class="btn btn-upload" id="btn-upload-label">
+                    <i class="fas fa-plus"></i> Añadir Historial
+                </label>
+            </div>
+        </form>
+
+        </div>
+
+    </div>
+
+        <div class="document-list-section">
+            <h3>Historiales Cargados</h3>
+            <ul class="document-list" id="document-list">
+                {% if documentos_historial %}
+                    {% for doc in documentos_historial %}
+                    <li class="document-item" id="doc-item-{{ doc.DocumentoID }}">
+                        <div class="document-info">
+                            <i class="fas fa-file-pdf"></i>
+                            <span>{{ doc.NombreArchivoOriginal }}</span>
+                        </div>
+                        <div class="document-actions">
+                            <button type_button" class="btn-sm btn-view-materias" data-doc-id="{{ doc.DocumentoID }}">
+                                <i class="fas fa-search"></i> Ver Materias
+                            </button>
+                            <button type="button" class="btn-sm btn-delete-doc" data-doc-id="{{ doc.DocumentoID }}" title="Eliminar este documento">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <p id="no-documents-msg" style="color: var(--sidebar-text); text-align: center; padding: 15px;">Aún no se han cargado historiales.</p>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div class="materias-section">
+            <h3>Materias del Documento Seleccionado</h3>
+            <table class="materias-table">
+                <thead>
+                    <tr>
+                        <th>Clave</th>
+                        <th>Nombre Materia</th>
+                        <th>Calificación</th>
+                    </tr>
+                </thead>
+                <tbody id="materias-tbody">
+                    <tr>
+                        <td colspan="3" class="no-materias">Selecciona "Ver Materias" en un documento para empezar.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="pagination-container" id="materias-pagination"></div>
+        </div>
+    </div>
+    <div class="wizard-actions">
+        <a href="{{ url_for('presidente_convalidaciones') }}" class="btn btn-cancel">Cancelar Proceso</a>
+        <button type="button" id="next-step-btn" class="btn btn-next">Continuar al Análisis</button>
+    </div>
+</div>
+
+<div id="confirm-delete-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #d93025;">Eliminar Documento</h2>
+        <p>¿Estás seguro de que deseas eliminar este historial? Todas las materias asociadas a él serán borradas permanentemente.</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-secondary" id="cancel-delete-btn">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="confirm-delete-btn">Sí, Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<div id="warning-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #ffc107;">Advertencia</h2> <p>Debes cargar al menos un historial académico para poder continuar.</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-primary" id="warning-modal-ok-btn" style="background-color: #007bff;">Aceptar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // --- Referencias del DOM ---
+    const wizardContainer = document.querySelector('.wizard-container');
+    const convalidacionId = wizardContainer.dataset.convalidacionId;
+    const fileInput = document.getElementById('historial-file-input');
+    const uploadForm = document.getElementById('upload-historial-form');
+    const documentList = document.getElementById('document-list');
+    const materiasTbody = document.getElementById('materias-tbody');
+    const materiasPagination = document.getElementById('materias-pagination');
+    const nextStepBtn = document.getElementById('next-step-btn');
+    const noDocumentsMsg = document.getElementById('no-documents-msg');
+    const uploadLoading = document.getElementById('upload-loading'); 
+    const btnUploadLabel = document.getElementById('btn-upload-label'); 
+    // Modales
+    const confirmDeleteModal = document.getElementById('confirm-delete-modal');
+    const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+    
+    const warningModal = document.getElementById('warning-modal');
+    const warningModalOkBtn = document.getElementById('warning-modal-ok-btn');
+    
+    let docIdToDelete = null; 
+    let currentViewingDocId = null; 
+
+    // --- LÓGICA 1: Subir archivo vía AJAX (SIN RECARGAR) ---
+    fileInput.addEventListener('change', async function() {
+        if (fileInput.files.length > 0) {
+            
+            // 1. Mostrar carga y deshabilitar botón
+            uploadLoading.style.display = 'block';
+            btnUploadLabel.style.display = 'none';
+            
+            const formData = new FormData();
+            formData.append('historial_pdf', fileInput.files[0]);
+
+            try {
+                // 2. Enviar al servidor
+                // Nota: Necesitamos una ruta API para esto. 
+                // Usaremos la misma ruta POST pero esperando JSON si es AJAX.
+                // O mejor, creemos una ruta específica en app.py para subir historial por API.
+                const response = await fetch(`/api/presidente/convalidacion/historial/subir/${convalidacionId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // 3. Si éxito, recargar la página para ver la lista actualizada
+                    // (O podrías inyectar el HTML del nuevo documento, pero recargar es más fácil y seguro aquí)
+                    location.reload(); 
+                } else {
+                    alert("Error al subir: " + data.error);
+                }
+
+            } catch (error) {
+                console.error(error);
+                alert("Error de conexión al subir el archivo.");
+            } finally {
+                // Restaurar interfaz (aunque si recargamos, esto no se verá)
+                uploadLoading.style.display = 'none';
+                btnUploadLabel.style.display = 'inline-block';
+                fileInput.value = ''; // Limpiar input
+            }
+        }
+    });
+
+    // --- LÓGICA 2: Cargar materias de un documento ---
+    async function loadMaterias(documentoId, page = 1) {
+        document.querySelectorAll('.document-item').forEach(item => item.classList.remove('active'));
+        const docItem = document.getElementById(`doc-item-${documentoId}`);
+        if (docItem) {
+            docItem.classList.add('active');
+        }
+        
+        currentViewingDocId = documentoId;
+        materiasTbody.innerHTML = `<tr><td colspan="3" class="no-materias">Cargando materias...</td></tr>`;
+        materiasPagination.innerHTML = '';
+        
+        try {
+            const response = await fetch(`/api/presidente/convalidacion/documento/${documentoId}/materias?page=${page}`);
+            if (!response.ok) {
+                throw new Error('Error al cargar las materias.');
+            }
+            
+            const data = await response.json();
+            
+            renderMateriasTable(data.materias);
+            renderMateriasPagination(data.current_page, data.total_pages);
+            
+            // === SOLUCIÓN AL SALTO DE PÁGINA (Request 2) ===
+            // Hacemos scroll para que la cabecera de la tabla quede a la vista
+            const materiasHeader = document.querySelector('.materias-section h3');
+            if (materiasHeader) {
+                // 'auto' es un salto instantáneo, 'block: "start"' asegura
+                // que el H3 ("Materias del Documento...") quede arriba.
+                materiasHeader.scrollIntoView({ behavior: 'auto', block: 'start' });
+            }
+            // === FIN DE LA SOLUCIÓN ===
+
+        } catch (error) {
+            console.error(error);
+            materiasTbody.innerHTML = `<tr><td colspan="3" class="no-materias">Error al cargar materias.</td></tr>`;
+        }
+    }
+    
+    function renderMateriasTable(materias) {
+        materiasTbody.innerHTML = '';
+        if (!materias || materias.length === 0) {
+            materiasTbody.innerHTML = `<tr><td colspan="3" class="no-materias">Este documento no contiene materias.</td></tr>`;
+            return;
+        }
+        
+        materias.forEach(materia => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${materia.ClaveMateria || 'N/A'}</td>
+                <td>${materia.NombreMateria || 'N/A'}</td>
+                <td>${materia.Calificacion || 'N/A'}</td>
+            `;
+            materiasTbody.appendChild(tr);
+        });
+    }
+
+    function renderMateriasPagination(currentPage, totalPages) {
+        materiasPagination.innerHTML = ''; 
+        if (totalPages <= 1) return; 
+
+        let paginationHTML = '';
+        paginationHTML += `<a href="#" class="${currentPage === 1 ? 'disabled' : ''}" data-page="${currentPage - 1}">&laquo;</a>`;
+        for (let i = 1; i <= totalPages; i++) {
+            paginationHTML += `<a href="#" class="${currentPage === i ? 'active' : ''}" data-page="${i}">${i}</a>`;
+        }
+        paginationHTML += `<a href="#" class="${currentPage === totalPages ? 'disabled' : ''}" data-page="${currentPage + 1}">&raquo;</a>`;
+        materiasPagination.innerHTML = paginationHTML;
+    }
+
+    // --- LÓGICA 3: Event Listeners para Borrar y Ver Materias ---
+    documentList.addEventListener('click', function(e) {
+        const viewBtn = e.target.closest('.btn-view-materias');
+        const deleteBtn = e.target.closest('.btn-delete-doc');
+        
+        if (viewBtn) {
+            e.preventDefault();
+            const docId = viewBtn.dataset.docId;
+
+            // === SOLUCIÓN DE TOGGLE (Request 1) ===
+            // Si el docId clickeado es el mismo que ya estamos viendo...
+            if (currentViewingDocId && currentViewingDocId.toString() === docId) {
+                // ...entonces limpiamos la vista.
+                resetMateriasView();
+            } else {
+                // ...si no, cargamos las materias.
+                loadMaterias(docId, 1);
+            }
+            // === FIN DE LA SOLUCIÓN ===
+        }
+        
+        if (deleteBtn) {
+            e.preventDefault();
+            docIdToDelete = deleteBtn.dataset.docId;
+            confirmDeleteModal.style.display = 'flex';
+        }
+    });
+
+    // --- LÓGICA 4: Paginación de Materias (AJAX) ---
+    materiasPagination.addEventListener('click', function(e) {
+        const target = e.target.closest('a');
+        if (!target) return;
+        e.preventDefault(); // <-- Esto previene el salto del href="#"
+        
+        if (target.classList.contains('disabled')) return;
+        
+        const page = parseInt(target.dataset.page, 10);
+        if (!isNaN(page) && page >= 1 && currentViewingDocId) {
+            loadMaterias(currentViewingDocId, page);
+        }
+    });
+
+    // --- LÓGICA 5: Confirmación de Borrado (Modal) ---
+    cancelDeleteBtn.addEventListener('click', function() {
+        confirmDeleteModal.style.display = 'none';
+        docIdToDelete = null;
+    });
+
+    confirmDeleteBtn.addEventListener('click', async function() {
+        if (!docIdToDelete) return;
+        
+        confirmDeleteBtn.disabled = true;
+        confirmDeleteBtn.textContent = "Eliminando...";
+        
+        try {
+            const response = await fetch("{{ url_for('api_eliminar_documento_historial') }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ documento_id: docIdToDelete })
+            });
+            
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.error || 'Error en el servidor');
+            }
+            
+            location.reload();
+
+        } catch (error) {
+            alert(`Error al eliminar: ${error.message}`);
+            confirmDeleteBtn.disabled = false;
+            confirmDeleteBtn.textContent = "Sí, Eliminar";
+            confirmDeleteModal.style.display = 'none';
+        }
+    });
+
+    // --- LÓGICA 6: Botón de Continuar al Paso 3 ---
+    nextStepBtn.addEventListener('click', function() {
+        // Verifica si hay documentos cargados (usando la variable de Jinja)
+        const hasDocuments = '{{ "true" if documentos_historial else "false" }}' === 'true';
+        
+        if (!hasDocuments) {
+            warningModal.style.display = 'flex';
+        } else {
+            // CORRECCIÓN: Agregamos ?mostrar_paso=3 al final de la URL
+            window.location.href = "{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID) }}?mostrar_paso=3";
+        }
+    });
+    
+    // --- LÓGICA 7: Botón OK del modal de advertencia ---
+    if (warningModalOkBtn) {
+        warningModalOkBtn.addEventListener('click', function() {
+            warningModal.style.display = 'none';
+        });
+    }
+    
+});
+</script>
+{% endblock %}

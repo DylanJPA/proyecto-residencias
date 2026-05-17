@@ -1,0 +1,695 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    /* === ESTILOS COPIADOS DE CONVALIDACIONES (DISEÑO IDÉNTICO) === */
+    
+    /* --- Estilos del Wizard --- */
+    .wizard-container { padding: 25px 35px; background-color: var(--sidebar-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; min-height: 80vh; }
+    .stepper { display: flex; list-style: none; padding: 0; margin: 0 0 30px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+    .stepper .step { flex: 1; text-align: center; color: var(--sidebar-text); position: relative; }
+    .stepper .step .step-number { width: 30px; height: 30px; border-radius: 50%; background-color: var(--main-bg); border: 2px solid var(--border-color); display: inline-block; line-height: 26px; font-weight: bold; margin-bottom: 5px; transition: all 0.2s ease; }
+    .stepper .step a { text-decoration: none; color: inherit; display: block; }
+    .stepper .step.completed .step-number { border-color: #28a745; color: #28a745; cursor: pointer; }
+    .stepper .step.completed a:hover .step-number { background-color: #e9f5ec; }
+    .stepper .step.completed a:hover .step-title { color: var(--main-text); }
+    .stepper .step.active .step-number { background-color: #28a745; border-color: #28a745; color: white; cursor: default; }
+    .stepper .step.active .step-title { color: var(--main-text); font-weight: bold; }
+    .step-content { flex-grow: 1; }
+    .step-content h2 { font-size: 1.5rem; margin-top: 0; margin-bottom: 10px; }
+    
+    .wizard-actions { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+    .wizard-actions .btn { padding: 10px 25px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none; }
+    .btn-cancel { background-color: #6c757d; color: white; }
+    .btn-next { background-color: #28a745; color: white; }
+
+    /* --- Modales --- */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-content { background-color: var(--sidebar-bg); padding: 30px 40px; border-radius: 10px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); max-width: 450px; }
+    .modal-content h2 { margin-top: 0; color: var(--main-text); }
+    .modal-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
+    .modal-buttons .btn { padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: bold; border: none; }
+    .modal-buttons .btn-secondary { background-color: #6c757d; color: white; }
+    .modal-buttons .btn-danger { background-color: #d93025; color: white; }
+    
+    /* --- Sección de subida --- */
+    .upload-section {
+        display: flex; justify-content: space-between; align-items: center;
+        background-color: var(--main-bg); border: 1px solid var(--border-color);
+        border-radius: 8px; padding: 20px; margin-bottom: 30px;
+    }
+    .upload-section p { margin: 0; font-size: 1rem; color: var(--sidebar-text); }
+    .btn-upload {
+        background-color: #007bff; color: white; padding: 10px 20px;
+        border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none;
+    }
+    #historial-file-input { display: none; }
+    
+    /* --- Lista de documentos --- */
+    .document-list-section { margin-bottom: 30px; }
+    .document-list-section h3 { font-size: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; }
+    .document-list { list-style: none; padding: 0; margin: 0; }
+    .document-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 15px; border: 1px solid var(--border-color); border-radius: 8px;
+        margin-bottom: 10px; background-color: var(--main-bg);
+    }
+    .document-item.active { border-color: #007bff; box-shadow: 0 0 5px rgba(0,123,255,0.3); }
+    .document-info { display: flex; align-items: center; gap: 15px; font-weight: 500; }
+    .document-info i { font-size: 1.5rem; color: #d93025; }
+    .document-actions .btn-sm {
+        padding: 6px 12px; font-size: 0.8rem; border: none; border-radius: 6px;
+        cursor: pointer; font-weight: 500; margin-left: 10px;
+    }
+    .btn-view-materias { background-color: var(--sidebar-hover-bg); color: var(--main-text); border: 1px solid var(--border-color); }
+    .btn-delete-doc { background-color: transparent; color: var(--sidebar-text); }
+    .btn-delete-doc:hover { background-color: #d93025; color: white; }
+
+    /* --- Tabla de Materias --- */
+    .materias-section {
+        display: flex;
+        flex-direction: column;
+        min-height: 650px; 
+        background-color: var(--main-bg);
+        border-radius: 8px;
+        padding: 15px;
+        border: 1px solid var(--border-color);
+    }  
+    .materias-section h3 { font-size: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; }
+    .materias-table {
+        width: 100%;
+        border-collapse: collapse;
+        /* La tabla se queda arriba */
+        margin-bottom: auto; 
+    }
+    .materias-table tbody tr {
+        height: 50px; 
+        vertical-align: middle;
+    }
+    .materias-table th, .materias-table td { border: 1px solid var(--border-color); padding: 10px 12px; text-align: left; }
+    .materias-table th { background-color: var(--main-bg); font-weight: bold; }
+    .materias-table tbody tr:nth-child(even) { background-color: var(--sidebar-hover-bg); }
+    body.dark-theme .materias-table th { background-color: #2a3444; }
+    body.dark-theme .materias-table tbody tr:nth-child(even) { background-color: #2a3444; }
+    .no-materias { text-align: center; color: var(--sidebar-text); font-style: italic; padding: 20px; }
+
+        /* --- Paginación --- */
+    .pagination-container {
+        margin-top: auto; 
+        
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        padding: 20px 0; 
+        border-top: 1px solid var(--border-color); 
+        flex-shrink: 0;
+    }    .pagination-container a, .pagination-container span { color: var(--sidebar-text); text-decoration: none; padding: 8px 14px; margin: 0 4px; border: 1px solid var(--border-color); border-radius: 6px; transition: all 0.2s ease; background-color: var(--main-bg); font-weight: 500; }
+    .pagination-container a:hover { background-color: var(--sidebar-hover-bg); border-color: var(--sidebar-active-text); color: var(--main-text); }
+    .pagination-container a.active { background-color: #28a745; color: white; border-color: #28a745; font-weight: bold; }
+    .pagination-container a.disabled { pointer-events: none; opacity: 0.5; background-color: var(--border-color); }
+    .pagination-container span { border: none; background: none; padding: 8px 5px; }
+    /* === FIN DE NUEVOS ESTILOS === */
+
+</style>
+
+<div class="wizard-container" data-equivalencia-id="{{ proceso.EquivalenciaID }}">
+    
+    <ul class="stepper">
+        <li class="step completed">
+            <a href="?step=1">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-title">Datos Generales</div>
+            </a>
+        </li>
+        <li class="step active">
+            <div class="step-number">2</div>
+            <div class="step-title">Cargar Historial</div>
+        </li>
+        <li class="step {{ 'completed' if max_step > 3 else '' }}">
+            {% if max_step >= 3 %}
+                <a href="?step=3">
+                    <div class="step-number">3</div>
+                    <div class="step-title">Análisis</div>
+                </a>
+            {% else %}
+                <div class="step-number">3</div>
+                <div class="step-title">Análisis</div>
+            {% endif %}
+        </li>
+        <li class="step {{ 'completed' if max_step > 4 else '' }}">
+            {% if max_step >= 4 %}
+                <a href="?step=4">
+                    <div class="step-number">4</div>
+                    <div class="step-title">Dictamen</div>
+                </a>
+            {% else %}
+                <div class="step-number">4</div>
+                <div class="step-title">Dictamen</div>
+            {% endif %}
+        </li>
+    </ul>
+
+    <div class="step-content">
+        <h2>Paso 2: Cargar Historial Académico</h2>
+        
+        <form id="upload-historial-form" enctype="multipart/form-data" style="margin: 0;">
+            <input type="file" id="historial-file-input" name="historial_pdf" accept=".pdf">
+            
+            <div class="upload-section">
+                <p>¿Necesitas añadir otro historial académico?</p>
+                <div id="upload-loading" style="display: none; color: #007bff; font-weight: bold;">
+                    <i class="fas fa-spinner fa-spin"></i> Subiendo archivo...
+                </div>
+                <label for="historial-file-input" class="btn btn-upload" id="btn-upload-label">
+                    <i class="fas fa-plus"></i> Añadir Historial
+                </label>
+            </div>
+        </form>
+
+        <div class="document-list-section">
+            <h3>Historiales Cargados</h3>
+            <ul class="document-list" id="document-list">
+                {% if documentos_historial %}
+                    {% for doc in documentos_historial %}
+                    <li class="document-item" id="doc-item-{{ doc.DocumentoID }}">
+                        <div class="document-info">
+                            <i class="fas fa-file-pdf"></i>
+                            <span>{{ doc.NombreArchivoOriginal }}</span>
+                        </div>
+                        <div class="document-actions">
+                            <button type="button" class="btn-sm btn-view-materias" data-doc-id="{{ doc.DocumentoID }}">
+                                <i class="fas fa-search"></i> Ver Materias
+                            </button>
+                            <button type="button" class="btn-sm btn-delete-doc" data-doc-id="{{ doc.DocumentoID }}" title="Eliminar este documento">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <p id="no-documents-msg" style="color: var(--sidebar-text); text-align: center; padding: 15px;">Aún no se han cargado historiales.</p>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div class="materias-section">
+            <h3>Materias del Documento Seleccionado</h3>
+            <table class="materias-table">
+                <thead>
+                    <tr>
+                        <th>Clave</th>
+                        <th>Nombre Materia</th>
+                        <th>Calificación</th>
+                    </tr>
+                </thead>
+                <tbody id="materias-tbody">
+                    <tr>
+                        <td colspan="3" class="no-materias">Selecciona "Ver Materias" en un documento para empezar.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="pagination-container" id="materias-pagination"></div>
+        </div>
+    </div>
+
+    <div class="wizard-actions">
+          <a href="{{ url_for('equivalencias_bp.presidente_equivalencias') }}" class="btn btn-cancel">Cancelar Proceso</a>
+        <div style="display: flex; gap: 10px;">
+            <button id="btn-save-current" class="btn" style="background-color: #17a2b8; color: white; display: none;">
+                <i class="fas fa-save"></i> Guardar Historial Actual
+            </button>
+
+            <button id="next-step-btn" class="btn btn-next">Continuar al Análisis</button>
+        </div>
+    </div>
+
+
+
+<div id="confirm-delete-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #d93025;">Eliminar Documento</h2>
+        <p>¿Estás seguro de que deseas eliminar este historial? Todas las materias asociadas a él serán borradas permanentemente.</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-secondary" id="cancel-delete-btn">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="confirm-delete-btn">Sí, Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<div id="warning-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #ffc107;">Advertencia</h2> <p>Debes cargar al menos un historial académico para poder continuar.</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-primary" id="warning-modal-ok-btn" style="background-color: #007bff;">Aceptar</button>
+        </div>
+    </div>
+</div>
+<div id="success-analysis-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div style="margin-bottom: 20px;">
+            <i class="fas fa-check-circle" style="font-size: 4rem; color: #28a745; animation: bounce 0.5s;"></i>
+        </div>
+        <h2 style="color: #28a745; margin-bottom: 10px;">¡Análisis Completado!</h2>
+        <p id="success-analysis-msg" style="font-size: 1.1rem; color: var(--sidebar-text);">
+            Se han detectado materias exitosamente.
+        </p>
+        <div style="margin-top: 25px;">
+            <button type="button" class="btn" id="btn-close-success" style="background-color: #28a745; color: white; padding: 10px 30px; border-radius: 20px;">
+                Entendido
+            </button>
+        </div>
+    </div>
+</div>
+<script id="data-materias" type="application/json">
+    {{ materias | tojson | safe }}
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // --- 1. VARIABLES Y REFERENCIAS ---
+    const wizardContainer = document.querySelector('.wizard-container');
+    const equivalenciaId = wizardContainer.dataset.equivalenciaId;
+    
+    // Datos traídos de BD (Todas las materias de todos los archivos)
+    const dataElement = document.getElementById('data-materias');
+    const todasLasMateriasDB = JSON.parse(dataElement ? (dataElement.textContent || "[]") : "[]");
+
+    // Variables de Estado
+    let materiasGlobales = []; // Las que se ven en la tabla actualmente
+    let archivoTemporalInfo = { serverName: null, originalName: null };
+    let idDocumentoAEliminar = null; // Para saber qué borrar en el modal
+    
+    // Paginación
+    let paginaActual = 1;
+    const filasPorPagina = 10;
+
+    // UI Refs
+    const fileInput = document.getElementById('historial-file-input');
+    const uploadLoading = document.getElementById('upload-loading'); 
+    const btnUploadLabel = document.getElementById('btn-upload-label'); 
+    const materiasTbody = document.getElementById('materias-tbody');
+    const materiasPagination = document.getElementById('materias-pagination');
+    const nextStepBtn = document.getElementById('next-step-btn');
+    
+    // UI Modales
+    const warningModal = document.getElementById('warning-modal');
+    const warningModalOkBtn = document.getElementById('warning-modal-ok-btn');
+    const deleteModal = document.getElementById('confirm-delete-modal');
+    const btnConfirmDelete = document.getElementById('confirm-delete-btn');
+    const btnCancelDelete = document.getElementById('cancel-delete-btn');
+
+    // --- 2. INICIALIZACIÓN (TABLA VACÍA) ---
+    // Al cargar, NO mostramos materias automáticamente. 
+    // El usuario debe seleccionar un documento.
+    renderMateriasTable(); 
+
+    // --- 3. FUNCIONALIDAD: VER MATERIAS DE UN DOCUMENTO ---
+    // Agregamos eventos a los botones "Ver Materias" que generó Jinja
+    const botonesVer = document.querySelectorAll('.btn-view-materias');
+    botonesVer.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const docId = parseInt(this.dataset.docId);
+            
+            // FILTRAR: Buscamos en todas las materias solo las que tengan este DocumentoID
+            // Nota: Asegúrate que tu consulta SQL en rutas traiga el DocumentoID en las materias
+            // Si tu backend no manda DocumentoID en el JSON de materias, avísame.
+            // Asumiendo que sí (porque lo arreglamos en Paso 2):
+            
+            materiasGlobales = todasLasMateriasDB.filter(m => m.DocumentoID === docId || m.documento_id === docId);
+            
+            // Marcar visualmente el documento seleccionado
+            document.querySelectorAll('.document-item').forEach(item => item.classList.remove('active'));
+            const rowDoc = document.getElementById('doc-item-' + docId);
+            if(rowDoc) rowDoc.classList.add('active');
+
+            // Resetear paginación y mostrar
+            paginaActual = 1;
+            renderMateriasTable();
+            
+            // Scroll suave hacia la tabla
+            document.querySelector('.materias-section').scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+
+    // --- 4. FUNCIONALIDAD: ELIMINAR DOCUMENTO ---
+    
+    // A. Botones de Basura (Abrir Modal)
+    const botonesEliminar = document.querySelectorAll('.btn-delete-doc');
+    botonesEliminar.forEach(btn => {
+        btn.addEventListener('click', function() {
+            idDocumentoAEliminar = this.dataset.docId;
+            deleteModal.style.display = 'flex';
+        });
+    });
+
+    // B. Botón Cancelar (Cerrar Modal)
+    if (btnCancelDelete) {
+        btnCancelDelete.addEventListener('click', () => {
+            deleteModal.style.display = 'none';
+            idDocumentoAEliminar = null;
+        });
+    }
+
+    // C. Botón CONFIRMAR ELIMINAR (Llamar API)
+    if (btnConfirmDelete) {
+        btnConfirmDelete.addEventListener('click', async function() {
+            if (!idDocumentoAEliminar) return;
+
+            // Cambiar texto a "Eliminando..."
+            const textoOriginal = btnConfirmDelete.innerText;
+            btnConfirmDelete.innerText = "Eliminando...";
+            btnConfirmDelete.disabled = true;
+
+            try {
+                const response = await fetch('/api/equivalencia/eliminar-documento', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        documento_id: idDocumentoAEliminar,
+                        equivalencia_id: equivalenciaId
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    window.location.reload(); // Recargar para limpiar todo
+                } else {
+                    throw new Error(result.error || "Error al eliminar");
+                }
+            } catch (error) {
+                alert("Error: " + error.message);
+                btnConfirmDelete.innerText = textoOriginal;
+                btnConfirmDelete.disabled = false;
+                deleteModal.style.display = 'none';
+            }
+        });
+    }
+
+
+    // --- 5. LÓGICA DE SUBIDA COMPLETA (CON BARRITA AMARILLA Y BOTÓN GUARDAR) ---
+    fileInput.addEventListener('change', async function() {
+        if (fileInput.files.length > 0) {
+            
+            // 1. UI Loading
+            uploadLoading.style.display = 'block';
+            uploadLoading.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analizando con IA... (Esto puede tardar unos segundos)';
+            btnUploadLabel.style.display = 'none';
+            
+            const formData = new FormData();
+            formData.append('historial_pdf', fileInput.files[0]);
+
+            try {
+                // 2. Petición al Servidor
+                const response = await fetch('/api/equivalencia/previsualizar-historial', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error);
+
+                // 3. Guardar en memoria
+                materiasGlobales = data.materias;
+                archivoTemporalInfo = {
+                    serverName: data.temp_server_name,
+                    originalName: data.temp_original_name
+                };
+
+                // 4. Restaurar botones UI
+                uploadLoading.style.display = 'none';
+                btnUploadLabel.style.display = 'inline-block';
+                
+                // 5. Mostrar botón "Guardar Historial Actual"
+                const btnSaveCurrent = document.getElementById('btn-save-current');
+                if(btnSaveCurrent) btnSaveCurrent.style.display = 'block';
+
+                // 6. Renderizar Tabla
+                paginaActual = 1;
+                renderMateriasTable();
+                
+                // === 7. DIBUJAR LA BARRA AMARILLA (VISUAL) ===
+                const lista = document.getElementById('document-list');
+                const noDocsMsg = document.getElementById('no-documents-msg');
+                if(noDocsMsg) noDocsMsg.style.display = 'none';
+
+                // Quitamos selección a los otros items
+                document.querySelectorAll('.document-item').forEach(item => item.classList.remove('active'));
+
+                // Eliminamos si ya había un temporal anterior para no duplicar
+                const tempAnterior = document.getElementById('temp-doc-item');
+                if(tempAnterior) tempAnterior.remove();
+
+                // Insertamos el nuevo item temporal
+                const tempHTML = `
+                    <li class="document-item active" id="temp-doc-item" style="border-color: #ffc107; background-color: rgba(255, 193, 7, 0.1);">
+                        <div class="document-info">
+                            <i class="fas fa-file-pdf" style="color: #ffc107;"></i>
+                            <span>${archivoTemporalInfo.originalName} (Previsualización)</span>
+                        </div>
+                        <div class="document-actions" style="display: flex; align-items: center; gap: 10px;">
+                             <span class="badge" style="background: #ffc107; color: #000; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold;">Sin Guardar</span>
+                             
+                             <button type="button" class="btn-sm btn-delete-doc" id="btn-remove-temp" title="Cancelar subida" style="border: none; background: transparent; color: #dc3545; cursor: pointer;">
+                                <i class="fas fa-trash-alt"></i>
+                             </button>
+                        </div>
+                    </li>
+                `;
+                lista.insertAdjacentHTML('beforeend', tempHTML);
+
+                // === 8. LÓGICA DEL BOTÓN DE BASURA (TEMPORAL) ===
+                document.getElementById('btn-remove-temp').addEventListener('click', function(e) {
+                    e.stopPropagation(); // Evitar que seleccione el item al borrarlo
+                    
+                    // Limpiar memoria
+                    materiasGlobales = [];
+                    archivoTemporalInfo = { serverName: null, originalName: null };
+                    fileInput.value = ''; // Reset input
+                    
+                    // Ocultar botón de guardar
+                    if(btnSaveCurrent) btnSaveCurrent.style.display = 'none';
+                    
+                    // Quitar visualmente
+                    document.getElementById('temp-doc-item').remove();
+                    renderMateriasTable(); // Tabla vacía
+                    
+                    // Si no hay nada más, mostrar mensaje vacío
+                    if (lista.children.length === 0 || (lista.children.length === 1 && document.getElementById('no-documents-msg'))) {
+                        if(noDocsMsg) noDocsMsg.style.display = 'block';
+                    }
+                });
+
+                // 9. Mostrar Modal Éxito
+                const successModal = document.getElementById('success-analysis-modal');
+                const successMsg = document.getElementById('success-analysis-msg');
+                if(successModal && successMsg) {
+                     successMsg.innerHTML = `Se han detectado <strong>${materiasGlobales.length} materias</strong>.<br>Revisa la tabla y pulsa "Guardar".`;
+                     successModal.style.display = 'flex';
+                }
+
+            } catch (error) {
+                console.error(error);
+                alert("Error: " + error.message);
+                uploadLoading.style.display = 'none';
+                btnUploadLabel.style.display = 'inline-block';
+                fileInput.value = ''; 
+            }
+        }
+    });
+    const btnCloseSuccess = document.getElementById('btn-close-success');
+    const successModal = document.getElementById('success-analysis-modal');
+    if (btnCloseSuccess && successModal) {
+        btnCloseSuccess.addEventListener('click', function() {
+            successModal.style.display = 'none';
+            document.querySelector('.materias-section').scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+
+    // --- 6. RENDERIZADO DE TABLA (TU DISEÑO FINAL) ---
+    function renderMateriasTable() {
+        materiasTbody.innerHTML = '';
+        materiasPagination.innerHTML = '';
+
+        // Si está vacío
+        if (!materiasGlobales || materiasGlobales.length === 0) {
+            materiasTbody.innerHTML = `
+                <tr>
+                    <td colspan="3" class="no-materias" style="text-align: center; padding: 40px; color: #6c757d;">
+                        <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                        Selecciona "Ver Materias" en un documento para visualizar su contenido aquí.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        const indiceInicio = (paginaActual - 1) * filasPorPagina;
+        const indiceFin = indiceInicio + filasPorPagina;
+        const materiasPagina = materiasGlobales.slice(indiceInicio, indiceFin);
+
+        // A. Filas Reales
+        materiasPagina.forEach(m => {
+            const clave = m.clave || m.ClaveMateria || 'S/C';
+            const nombre = m.nombre || m.NombreMateria || 'Desconocida';
+            const calif = m.calificacion || m.Calificacion || '0';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${clave}</td><td>${nombre}</td><td>${calif}</td>`;
+            materiasTbody.appendChild(tr);
+        });
+
+        // B. Filas de Relleno (Estética)
+        const filasFaltantes = filasPorPagina - materiasPagina.length;
+        if (filasFaltantes > 0) {
+            for (let i = 0; i < filasFaltantes; i++) {
+                const trVacio = document.createElement('tr');
+                trVacio.innerHTML = `<td>&nbsp;</td><td></td><td></td>`;
+                trVacio.style.pointerEvents = "none"; 
+                materiasTbody.appendChild(trVacio);
+            }
+        }
+
+        renderControlesPaginacion();
+    }
+
+    // --- 7. CONTROLES PAGINACIÓN (TU DISEÑO VERDE) ---
+    function renderControlesPaginacion() {
+        materiasPagination.innerHTML = ''; 
+        const totalPaginas = Math.ceil(materiasGlobales.length / filasPorPagina);
+        
+        if (totalPaginas <= 1) return;
+
+        const container = document.createElement('div');
+        container.className = 'pagination-container';
+
+        // Prev
+        const btnPrev = document.createElement('a');
+        btnPrev.innerHTML = '&laquo;'; 
+        btnPrev.href = "#"; 
+        if (paginaActual === 1) btnPrev.className = 'disabled';
+        else btnPrev.onclick = (e) => { e.preventDefault(); paginaActual--; renderMateriasTable(); };
+        container.appendChild(btnPrev);
+
+        // Números
+        let inicio = Math.max(1, paginaActual - 2);
+        let fin = Math.min(totalPaginas, paginaActual + 2);
+        if (fin - inicio < 4) {
+            if (inicio === 1) fin = Math.min(totalPaginas, inicio + 4);
+            else if (fin === totalPaginas) inicio = Math.max(1, fin - 4);
+        }
+
+        for (let i = inicio; i <= fin; i++) {
+            const btnPag = document.createElement('a');
+            btnPag.innerText = i;
+            btnPag.href = "#";
+            if (i === paginaActual) btnPag.className = 'active'; 
+            else btnPag.onclick = (e) => { e.preventDefault(); paginaActual = i; renderMateriasTable(); };
+            container.appendChild(btnPag);
+        }
+
+        // Next
+        const btnNext = document.createElement('a');
+        btnNext.innerHTML = '&raquo;'; 
+        btnNext.href = "#";
+        if (paginaActual === totalPaginas) btnNext.className = 'disabled';
+        else btnNext.onclick = (e) => { e.preventDefault(); paginaActual++; renderMateriasTable(); };
+        container.appendChild(btnNext);
+
+        materiasPagination.appendChild(container);
+    }
+
+    // --- 8. GUARDAR / CONTINUAR ---
+    nextStepBtn.addEventListener('click', async function() {
+        // Si hay archivo temporal pendiente, guardar
+        if (archivoTemporalInfo.serverName) {
+            const originalText = nextStepBtn.innerText;
+            nextStepBtn.innerText = "Guardando...";
+            nextStepBtn.disabled = true;
+
+            try {
+                const payload = {
+                    equivalencia_id: equivalenciaId,
+                    archivo_server: archivoTemporalInfo.serverName,
+                    archivo_original: archivoTemporalInfo.originalName,
+                    materias: materiasGlobales
+                };
+
+                const response = await fetch('/api/equivalencia/guardar-historial', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.success) window.location.href = "?step=3";
+                else throw new Error(result.error);
+
+            } catch (error) {
+                alert("Error al guardar: " + error.message);
+                nextStepBtn.innerText = originalText;
+                nextStepBtn.disabled = false;
+            }
+        } else {
+            // Si no hay nada nuevo, verificamos si hay algo cargado en BD
+            if (todasLasMateriasDB.length > 0) {
+                 window.location.href = "?step=3";
+            } else {
+                 warningModal.style.display = 'flex';
+            }
+        }
+    });
+    
+    // Cerrar modal advertencia
+    if (warningModalOkBtn) warningModalOkBtn.addEventListener('click', () => warningModal.style.display = 'none');
+
+    // =======================================================
+    // === 9. BOTÓN "GUARDAR HISTORIAL ACTUAL" ===
+    // =======================================================
+    const btnSaveCurrent = document.getElementById('btn-save-current');
+    
+    if (btnSaveCurrent) {
+        btnSaveCurrent.addEventListener('click', async function() {
+            // A. Validar
+            if (!archivoTemporalInfo.serverName) return;
+
+            // B. Efecto visual de carga
+            const originalText = btnSaveCurrent.innerHTML;
+            btnSaveCurrent.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            btnSaveCurrent.disabled = true;
+
+            try {
+                // C. Preparar datos
+                const payload = {
+                    equivalencia_id: equivalenciaId,
+                    archivo_server: archivoTemporalInfo.serverName,
+                    archivo_original: archivoTemporalInfo.originalName,
+                    materias: materiasGlobales
+                };
+
+                // D. Enviar a BD
+                const response = await fetch('/api/equivalencia/guardar-historial', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // E. ÉXITO: Recargar página para ver el archivo en la lista azul
+                    window.location.reload(); 
+                } else {
+                    throw new Error(result.error);
+                }
+
+            } catch (error) {
+                alert("Error al guardar: " + error.message);
+                btnSaveCurrent.innerHTML = originalText;
+                btnSaveCurrent.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

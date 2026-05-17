@@ -1,0 +1,446 @@
+{% extends "PresidenteVista/base_presidente.html" %}
+
+{% block title %}Equivalencia - Paso 4{% endblock %}
+
+{% block panel_content %}
+<style>
+    /* === ESTILOS DEL WIZARD (Consistente con Pasos 1, 2 y 3) === */
+    .wizard-container {
+        padding: 25px 35px;
+        background-color: var(--sidebar-bg);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        min-height: 80vh;
+    }
+
+    .stepper {
+        display: flex;
+        list-style: none;
+        padding: 0;
+        margin: 0 0 30px 0;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 15px;
+    }
+
+    .stepper .step {
+        flex: 1;
+        text-align: center;
+        color: var(--sidebar-text);
+        position: relative;
+    }
+
+    .stepper .step .step-number {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: var(--main-bg);
+        border: 2px solid var(--border-color);
+        display: inline-block;
+        line-height: 26px;
+        font-weight: bold;
+        margin-bottom: 5px;
+        transition: all 0.2s ease;
+    }
+
+    .stepper .step a {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    /* Estados del Stepper */
+    .stepper .step.completed .step-number {
+        border-color: #28a745;
+        color: #28a745;
+        cursor: pointer;
+    }
+
+    .stepper .step.completed a:hover .step-number {
+        background-color: #e9f5ec;
+    }
+
+    .stepper .step.active .step-number {
+        background-color: #28a745;
+        border-color: #28a745;
+        color: white;
+        cursor: default;
+    }
+
+    .stepper .step.active .step-title {
+        color: var(--main-text);
+        font-weight: bold;
+    }
+
+    /* === ESTILOS NUEVOS (COPIADOS DE GENERACIONC) === */
+    .construction-area {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        color: var(--sidebar-text);
+        padding: 20px;
+    }
+
+    .wizard-actions {
+        margin-top: auto;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .btn {
+        padding: 10px 25px;
+        border-radius: 8px;
+        font-weight: bold;
+        text-decoration: none;
+        cursor: pointer;
+        border: none;
+    }
+
+    .btn-back {
+        background-color: #6c757d;
+        color: white;
+    }
+
+    .btn-generate-elegant {
+        background: linear-gradient(135deg, #d32f2f 0%, #c62828 100%);
+        color: white;
+        padding: 15px 40px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        border-radius: 50px;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 10px 20px rgba(211, 47, 47, 0.3);
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .btn-generate-elegant:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px rgba(211, 47, 47, 0.4);
+        background: linear-gradient(135deg, #e53935 0%, #d32f2f 100%);
+    }
+
+    .file-card {
+        background-color: var(--sidebar-bg);
+        border: 1px solid var(--border-color);
+        color: var(--sidebar-text);
+        border-radius: 10px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin: 20px auto;
+    }
+
+    .file-info {
+        text-align: left;
+        flex-grow: 1;
+    }
+
+    .file-name {
+        font-weight: bold;
+        color: var(--sidebar-text);
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .file-date {
+        font-size: 0.8rem;
+        color: var(--sidebar-text);
+        opacity: 0.7;
+    }
+
+    /* Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+        background-color: var(--sidebar-bg);
+        color: var(--sidebar-text);
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 400px;
+        text-align: center;
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--border-color);
+        transform: scale(0.9);
+        animation: popIn 0.3s ease forwards;
+    }
+
+    .modal-icon {
+        font-size: 3rem;
+        color: #ffc107;
+        margin-bottom: 15px;
+    }
+
+    .btn-modal {
+        padding: 10px 20px;
+        border-radius: 8px;
+        border: none;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-confirm {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .btn-confirm:hover {
+        background-color: #218838;
+        transform: translateY(-2px);
+    }
+
+    @keyframes popIn {
+        from {
+            transform: scale(0.9);
+        }
+
+        to {
+            transform: scale(1);
+        }
+    }
+
+    .btn-finalizar {
+        background-color: #28a745;
+        color: white;
+        transition: all 0.3s ease;
+    }
+
+    .btn-finalizar:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="wizard-container">
+    <!-- Stepper Navigation -->
+    <ul class="stepper">
+        <li class="step completed">
+            <a href="?step=1">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-title">Datos Generales</div>
+            </a>
+        </li>
+        <li class="step completed">
+            <a href="?step=2">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-title">Cargar Historial</div>
+            </a>
+        </li>
+        <li class="step completed">
+            <a href="?step=3">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-title">Análisis</div>
+            </a>
+        </li>
+        <li class="step active">
+            <div class="step-number">4</div>
+            <div class="step-title">Dictamen</div>
+        </li>
+    </ul>
+
+    <!-- Contenido del Paso 4 (Diseño GeneracionC) -->
+    <div class="construction-area" style="justify-content: flex-start; padding-top: 20px;">
+
+        <h2 style="margin-bottom: 30px; color: var(--sidebar-text);">Documentación Oficial</h2>
+
+        <!-- BLOQUE 1: ANÁLISIS ACADÉMICO (ANEXO VI) -->
+        <div style="width: 100%; max-width: 600px; margin-bottom: 40px;">
+            <h4
+                style="text-align: left; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; color: var(--sidebar-text);">
+                1. Análisis Académico (Anexo VI)
+            </h4>
+
+            {% if anexo6_info %}
+            <!-- Tarjeta de Archivo Generado -->
+            <div class="file-card">
+                <div style="font-size: 2.5rem; color: #e74c3c;">
+                    <i class="fas fa-file-pdf"></i>
+                </div>
+                <div class="file-info">
+                    <span class="file-name">ANEXO VI - Análisis</span>
+                    <span class="file-date">{{ anexo6_info.fecha.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+                <a href="{{ url_for('static', filename=anexo6_info.ruta) }}" target="_blank" class="btn"
+                    style="background-color: #007bff; color: white;">
+                    <i class="fas fa-eye"></i> Ver
+                </a>
+            </div>
+
+            <div style="margin-top: 10px;">
+                <button class="btn"
+                    style="background-color: #6c757d; color: white; padding: 8px 20px; font-size: 0.9rem; border-radius: 20px;"
+                    onclick="generarAnalisis()">
+                    <i class="fas fa-sync-alt"></i> Regenerar
+                </button>
+            </div>
+            {% else %}
+            <div
+                style="padding: 20px; border: 2px dashed #ccc; border-radius: 10px; background-color: rgba(0,0,0,0.02);">
+                <p style="margin-bottom: 15px;">Pendiente de generar</p>
+                <button class="btn-generate-elegant" onclick="generarAnalisis()">
+                    <i class="fas fa-file-pdf"></i> Generar Análisis
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- BLOQUE 2: DICTAMEN TÉCNICO (ANEXO VII) -->
+        <div style="width: 100%; max-width: 600px;">
+            <h4
+                style="text-align: left; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; color: var(--sidebar-text);">
+                2. Dictamen Técnico (Anexo VII)
+            </h4>
+
+            {% if anexo7_info %}
+            <!-- Tarjeta de Dictamen Generado -->
+            <div class="file-card">
+                <div style="font-size: 2.5rem; color: #28a745;">
+                    <i class="fas fa-file-contract"></i>
+                </div>
+                <div class="file-info">
+                    <span class="file-name">ANEXO VII - Dictamen</span>
+                    <span class="file-date">{{ anexo7_info.fecha.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+                <a href="{{ url_for('static', filename=anexo7_info.ruta) }}" target="_blank" class="btn"
+                    style="background-color: #007bff; color: white;">
+                    <i class="fas fa-eye"></i> Ver
+                </a>
+            </div>
+
+            <div style="margin-top: 10px;">
+                <button class="btn"
+                    style="background-color: #6c757d; color: white; padding: 8px 20px; font-size: 0.9rem; border-radius: 20px;"
+                    onclick="generarDictamen()">
+                    <i class="fas fa-sync-alt"></i> Regenerar
+                </button>
+            </div>
+            {% else %}
+            {% if anexo6_info %}
+            <div
+                style="padding: 20px; border: 2px dashed #ccc; border-radius: 10px; background-color: rgba(0,0,0,0.02);">
+                <p style="margin-bottom: 15px;">Pendiente de generar</p>
+                <button class="btn-generate-elegant" onclick="generarDictamen()"
+                    style="background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);">
+                    <i class="fas fa-file-contract"></i> Generar Dictamen
+                </button>
+            </div>
+            {% else %}
+            <div style="padding: 20px; color: #777; font-style: italic;">
+                <i class="fas fa-lock"></i> Primero debes generar el Análisis Académico.
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Actions Footer -->
+    <div class="wizard-actions">
+        <a href="?step=3" class="btn btn-back">
+            <i class="fas fa-arrow-left"></i> Regresar al Análisis
+        </a>
+
+        <!-- Botón Finalizar -->
+        <button class="btn btn-finalizar" onclick="document.getElementById('modal-confirmacion').style.display='flex'">
+            Finalizar Proceso <i class="fas fa-check"></i>
+        </button>
+    </div>
+
+    <!-- Modal Confirmación (Preservado para futuro) -->
+    <div id="modal-confirmacion" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <h3>¿Estás seguro de finalizar?</h3>
+            <p>Al finalizar, se registrará el dictamen y no podrás realizar más cambios.</p>
+            <div class="modal-buttons">
+                <button class="btn-modal btn-cancel"
+                    onclick="document.getElementById('modal-confirmacion').style.display='none'">Cancelar</button>
+                <button class="btn-modal btn-confirm" onclick="finalizarProceso()">Sí, Finalizar</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function generarAnalisis() {
+        const url = "/api/equivalencia/analisis/generar/{{ equivalencia_id }}";
+        // Abrir en nueva pestaña
+        window.open(url, '_blank');
+
+        // Recargar la página padre para actualizar el estado
+        // Aumentamos el tiempo y usamos reload(true) para forzar bypass de caché
+        setTimeout(() => {
+            console.log("Recargando página para actualizar estado...");
+            window.location.reload(true);
+        }, 3000);
+    }
+
+    function generarDictamen() {
+        const url = "/api/equivalencia/dictamen/generar/{{ equivalencia_id }}";
+        window.open(url, '_blank');
+
+        setTimeout(() => {
+            console.log("Recargando página para actualizar estado...");
+            window.location.reload(true);
+        }, 3000);
+    }
+    function finalizarProceso() {
+        const btn = document.querySelector('.btn-confirm');
+        btn.disabled = true;
+        btn.textContent = "Procesando...";
+
+        fetch('/api/equivalencia/finalizar/{{ equivalencia_id }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Redirigir a bandeja o mostrar exito
+                    window.location.href = '/presidente/equivalencias';
+                } else {
+                    alert("Error al finalizar: " + data.error);
+                    btn.disabled = false;
+                    btn.textContent = "Sí, Finalizar";
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("Error de conexión");
+                btn.disabled = false;
+                btn.textContent = "Sí, Finalizar";
+            });
+    }
+</script>
+{% endblock %}

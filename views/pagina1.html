@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Página 1: Extracción de Datos de PDF</h1>
+    <p>Carga un archivo PDF para iniciar el proceso de Equivalencia o Convalidación.</p>
+
+    <button id="show-modal-btn" class="main-upload-btn">Cargar Archivo</button>
+    
+    <input type="file" id="pdf-file-input" name="pdf_file" accept=".pdf" style="display: none;">
+            
+    <textarea id="result-panel" placeholder="El nombre extraído aparecerá aquí..." readonly></textarea>
+
+    <div id="choice-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <h2>Selecciona el tipo de trámite</h2>
+            <p>Por favor, indica si el documento es para una Equivalencia (de otra institución) o una Convalidación (interna de TESCo).</p>
+            <div class="modal-buttons">
+                <button id="choice-equivalencia" class="modal-btn">Equivalencia (Externo)</button>
+                <button id="choice-convalidacion" class="modal-btn">Convalidación (Interno)</button>
+            </div>
+        </div>
+    </div>
+
+
+    <style>
+        .main-upload-btn {
+            font-size: 1.1rem;
+            padding: 10px 20px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        #result-panel {
+            display: block;
+            width: 500px;
+            height: 150px;
+            font-size: 1rem;
+            padding: 10px;
+            border: 1px solid var(--color-borde);
+            background-color: var(--color-fondo);
+            color: var(--color-texto);
+        }
+        /* Estilos para la ventana modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: var(--color-header);
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 500px;
+        }
+        .modal-buttons {
+            margin-top: 20px;
+        }
+        .modal-btn {
+            padding: 10px 20px;
+            margin: 0 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+    </style>
+
+
+    <script>
+        // Referencias a nuestros elementos del HTML
+        const showModalBtn = document.getElementById('show-modal-btn');
+        const choiceModal = document.getElementById('choice-modal');
+        const choiceEquivalenciaBtn = document.getElementById('choice-equivalencia');
+        const choiceConvalidacionBtn = document.getElementById('choice-convalidacion');
+        
+        const fileInput = document.getElementById('pdf-file-input');
+        const resultPanel = document.getElementById('result-panel');
+
+        // --- LÓGICA DE LA VENTANA MODAL ---
+
+        // 1. Cuando el usuario hace clic en "Cargar Archivo", mostramos la modal.
+        showModalBtn.addEventListener('click', () => {
+            choiceModal.style.display = 'flex';
+        });
+
+        // 2. Si el usuario elige "Equivalencia (Externo)"
+        choiceEquivalenciaBtn.addEventListener('click', () => {
+            choiceModal.style.display = 'none'; // Ocultamos la modal
+            fileInput.click(); // ¡Activamos el input de archivo real!
+        });
+
+        // 3. Si el usuario elige "Convalidación (Interno)"
+        choiceConvalidacionBtn.addEventListener('click', () => {
+            choiceModal.style.display = 'none'; // Ocultamos la modal
+            // Mostramos el mensaje temporal como pediste
+            alert('Función para Convalidación (Interno) en proceso de desarrollo.');
+        });
+        
+        // --- LÓGICA DE CARGA DE ARCHIVO (la que ya teníamos) ---
+        // Esta parte no cambia, se activa solo cuando se elige "Equivalencia"
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) { return; }
+
+            if (file.type !== 'application/pdf') {
+                alert('¡Error! Por favor, selecciona únicamente archivos en formato PDF.');
+                fileInput.value = '';
+                resultPanel.value = '';
+                return;
+            }
+
+            resultPanel.value = 'Procesando PDF de Equivalencia...';
+            const formData = new FormData();
+            formData.append('pdf_file', file);
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    resultPanel.value = `Error: ${data.error}`;
+                } else {
+                    resultPanel.value = data.extracted_name;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultPanel.value = 'Ocurrió un error al contactar al servidor.';
+            });
+        });
+    </script>
+
+{% endblock %}

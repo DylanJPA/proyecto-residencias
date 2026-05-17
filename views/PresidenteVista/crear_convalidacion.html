@@ -1,0 +1,594 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    .wizard-container {
+        padding: 25px 35px;
+        background-color: var(--sidebar-bg);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+    }
+    .stepper {
+        display: flex;
+        list-style: none;
+        padding: 0;
+        margin: 0 0 30px 0;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 15px;
+    }
+    .stepper .step {
+        flex: 1;
+        text-align: center;
+        color: var(--sidebar-text);
+        position: relative;
+    }
+    .stepper .step .step-number {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: var(--main-bg);
+        border: 2px solid var(--border-color);
+        display: inline-block;
+        line-height: 26px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    .stepper .step.active .step-number {
+        background-color: #28a745;
+        border-color: #28a745;
+        color: white;
+    }
+    .stepper .step.active .step-title {
+        color: var(--main-text);
+        font-weight: bold;
+    }
+    .step-content {
+        flex-grow: 1;
+    }
+    .step-content h2 {
+        font-size: 1.5rem;
+        margin-top: 0;
+        margin-bottom: 10px;
+    }
+    .step-content p.instructions {
+        font-size: 1rem;
+        color: var(--sidebar-text);
+        margin-bottom: 30px;
+    }
+    .upload-area {
+        border: 2px dashed var(--border-color);
+        border-radius: 10px;
+        padding: 40px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    .upload-area:hover {
+        border-color: var(--sidebar-active-text);
+        background-color: var(--sidebar-hover-bg);
+    }
+    .upload-area i {
+        font-size: 3rem;
+        color: #28a745;
+        margin-bottom: 15px;
+    }
+    .upload-area p {
+        margin: 0;
+        font-weight: bold;
+    }
+    #anexo-file-input {
+        display: none;
+    }
+    #file-loaded-state {
+        border: 1px solid var(--border-color);
+        background-color: var(--main-bg);
+        border-radius: 8px;
+        padding: 15px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+    }
+    #file-loaded-state .file-name {
+        color: var(--main-text);
+        font-weight: 500;
+    }
+    #remove-file-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: var(--sidebar-text);
+        cursor: pointer;
+        padding: 0 5px;
+        line-height: 1;
+        transition: color 0.2s ease;
+    }
+    #remove-file-btn:hover {
+        color: #d93025;
+    }
+    .data-display-section {
+        margin-top: 30px;
+    }
+    .data-display-section h3 {
+        font-size: 1.2rem;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    .form-group label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+        font-size: 0.9rem;
+        color: var(--sidebar-text);
+    }
+    .form-group input {
+        width: 100%;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        background-color: var(--main-bg);
+        color: var(--main-text);
+        box-sizing: border-box;
+    }
+    .wizard-actions {
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+    }
+    .wizard-actions .btn {
+        padding: 10px 25px;
+        border: none;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .btn-cancel {
+        background-color: #6c757d;
+        color: white;
+    }
+    .btn-next {
+        background-color: #28a745;
+        color: white;
+    }
+    .form-group input[readonly] {
+        background-color: var(--main-bg);
+        cursor: not-allowed;
+    }
+    .loading-spinner {
+        display: none; /* Oculto por defecto */
+        margin-top: 20px;
+        text-align: center;
+        color: var(--sidebar-text);
+    }
+    .spinner {
+        border: 4px solid var(--sidebar-hover-bg);
+        border-top: 4px solid #28a745;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 10px;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .form-group input {
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .form-group input.editable {
+        background-color: var(--sidebar-hover-bg);
+        border-color: var(--sidebar-active-text);
+    }
+
+    /* Modal de Confirmación para Guardar */
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.6); display: none;
+        justify-content: center; align-items: center; z-index: 1000;
+    }
+    .modal-content {
+        background-color: var(--sidebar-bg); padding: 30px 40px;
+        border-radius: 10px; text-align: center; max-width: 450px;
+    }
+    .modal-content h2 { margin-top: 0; }
+    .modal-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
+    .modal-buttons .btn { padding: 10px 25px; border-radius: 8px; cursor: pointer; font-weight: bold; border: none; }
+    .btn-secondary { background-color: #6c757d; color: white; }
+    .btn-primary { background-color: #007bff; color: white; }
+    .success-icon {
+        font-size: 3rem;
+        color: #28a745; /* Verde de éxito */
+        margin-bottom: 15px;
+    }
+   /* --- Estilos para el Stepper Clickeable y Resaltado --- */
+    .stepper .step a {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+    /* Estilo base para el número */
+    .stepper .step .step-number {
+        /* (Tus estilos existentes: width, height, border-radius, etc.) */
+        background-color: var(--main-bg);
+        border: 2px solid var(--border-color);
+        color: var(--sidebar-text); /* Color por defecto */
+        transition: all 0.2s ease; /* Transición suave */
+    }
+    /* Estilo para PASOS COMPLETADOS (pero no el actual) */
+    .stepper .step.completed .step-number {
+        border-color: #28a745; /* Borde verde */
+        color: #28a745;       /* Texto verde */
+        cursor: pointer;
+    }
+    .stepper .step.completed .step-title {
+        color: var(--sidebar-text); /* Mantenemos el color normal */
+    }
+    /* Estilo Hover para PASOS COMPLETADOS */
+    .stepper .step.completed a:hover .step-number {
+        background-color: #e9f5ec; /* Fondo verde muy claro */
+    }
+    .stepper .step.completed a:hover .step-title {
+        color: var(--main-text); /* Resaltamos el título al pasar el mouse */
+    }
+    /* Estilo para el PASO ACTUAL (Activo) */
+    .stepper .step.active .step-number {
+        background-color: #28a745; /* Fondo verde */
+        border-color: #28a745;
+        color: white;             /* Texto blanco */
+        cursor: default; /* No necesita ser clickeable si ya estás ahí */
+    }
+    .stepper .step.active .step-title {
+        color: var(--main-text); /* Título resaltado */
+        font-weight: bold;
+    }
+</style>
+
+<div class="wizard-container" data-convalidacion-id="{{ proceso.ConvalidacionID }}">
+       <ul class="stepper">
+        {% set titulos = ['Cargar Anexo V', 'Cargar Historial', 'Análisis', 'Veredicto'] %}
+        {% for i in range(4) %}
+            {% set paso_num = i + 1 %}
+            {% set es_paso_actual = (paso_num == paso_actual_num) %}
+            
+            {# Lógica: ¿Es clickeable? Sí, si es un paso anterior o el actual #}
+            {% set es_accesible = (i <= indice_completado) %}
+            
+            {# Clase 'completed' solo si es estrictamente anterior #}
+            {% set clase_completado = 'completed' if (i < indice_completado) else '' %}
+
+            <li class="step {{ 'active' if es_paso_actual else '' }} {{ clase_completado }}">
+                {% if es_accesible and not es_paso_actual %}
+                    <a href="{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID, mostrar_paso=paso_num) }}">
+                        <div class="step-number">{{ paso_num }}</div>
+                        <div class="step-title">{{ titulos[i] }}</div>
+                    </a>
+                {% else %}
+                    <div class="step-number">{{ paso_num }}</div>
+                    <div class="step-title">{{ titulos[i] }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+
+    <div class="step-content">
+        <h2>Paso 1: Cargar Anexo V</h2>
+        <p class="instructions">Sube el "Formato de Solicitud de Convalidación de Estudios" (Anexo V) en formato PDF.</p>
+        
+        <form id="upload-form" method="POST" enctype="multipart/form-data" action="{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID) }}">
+            <input type="file" id="anexo-file-input" name="anexo_v_pdf" accept=".pdf">
+
+            {% if proceso.AnexoV_Documento %}
+            <div id="file-loaded-state">
+                <span id="file-name" class="file-name">{{ proceso.AnexoV_Documento }}</span>
+                <button type="button" id="remove-file-btn" title="Quitar archivo">&times;</button>
+            </div>
+            <label for="anexo-file-input" class="upload-area" id="upload-area-label" style="display: none;">
+                <i class="fas fa-cloud-upload-alt"></i><p>Haz clic aquí o arrastra el archivo PDF</p>
+            </label>
+            {% else %}
+            <div id="file-loaded-state" style="display: none;">
+                <span id="file-name" class="file-name"></span>
+                <button type="button" id="remove-file-btn" title="Quitar archivo">&times;</button>
+            </div>
+            <label for="anexo-file-input" class="upload-area" id="upload-area-label">
+                <i class="fas fa-cloud-upload-alt"></i><p>Haz clic aquí o arrastra el archivo PDF</p>
+            </label>
+            {% endif %}
+        </form>
+
+        <div class="loading-spinner" id="loading-spinner">
+            <div class="spinner"></div>
+            <p>Procesando archivo...</p>
+        </div>
+
+        <div class="wizard-container">
+    <div class="step-content">
+        <div class="data-display-section">
+            <h3>Datos Extraídos del Documento</h3>
+            <div class="form-grid" id="data-form-grid">
+                <div class="form-group"><label>Nombre del Destinatario</label><input type="text" readonly id="NombreDestinatario" value="{{ proceso.NombreDestinatario or '' }}"></div>
+                <div class="form-group"><label>Cargo del Destinatario</label><input type="text" readonly id="CargoDestinatario" value="{{ proceso.CargoDestinatario or '' }}"></div>
+                <div class="form-group"><label>Nombre del Alumno</label><input type="text" readonly id="NombreAlumno" value="{{ proceso.NombreAlumno or '' }}"></div>
+                <div class="form-group"><label>Número de Control</label><input type="text" readonly id="NumeroControl" value="{{ proceso.NumeroControl or '' }}"></div>
+                <div class="form-group"><label>Semestre</label><input type="text" readonly id="Semestre" value="{{ proceso.Semestre or '' }}"></div>
+                <div class="form-group"><label>Instituto de Procedencia</label><input type="text" readonly id="InstitutoProcedencia" value="{{ proceso.InstitutoProcedencia or '' }}"></div>
+                <div class="form-group"><label>Carrera de Origen</label><input type="text" readonly id="CarreraOrigen" value="{{ proceso.CarreraOrigen or '' }}"></div>
+                <div class="form-group"><label>Clave del Plan de Origen</label><input type="text" readonly id="ClavePlanOrigen" value="{{ proceso.ClavePlanOrigen or '' }}"></div>
+                <div class="form-group"><label>Carrera Solicitada</label><input type="text" readonly id="CarreraSolicitada" value="{{ proceso.CarreraSolicitada or '' }}"></div>
+                <div class="form-group"><label>Clave del Plan Solicitado</label><input type="text" readonly id="ClavePlanSolicitado" value="{{ proceso.ClavePlanSolicitado or '' }}"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wizard-actions">
+        <a href="{{ url_for('presidente_convalidaciones') }}" class="btn btn-cancel" id="main-cancel-btn">Cancelar Proceso</a>
+        <div> <button type="button" class="btn btn-secondary" id="cancel-edit-btn" style="display: none;">Cancelar Edición</button>
+            <button type="button" class="btn btn-primary" id="edit-data-btn">Modificar</button>
+            <button type="button" class="btn btn-next" id="main-continue-btn">Guardar y Continuar</button>
+        </div>
+    </div>
+</div>
+
+<div id="confirm-save-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Guardar Cambios</h2>
+        <p>¿Estás seguro de que deseas guardar los cambios realizados en los datos?</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-secondary" id="cancel-save-modal-btn">No, cancelar</button>
+            <button type="button" class="btn btn-primary" id="confirm-save-modal-btn">Sí, guardar</button>
+        </div>
+    </div>
+</div>
+<div id="success-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="success-icon"><i class="fas fa-check-circle"></i></div>
+        <h2>¡Éxito!</h2>
+        <p>Los datos se han guardado correctamente.</p>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-primary" id="success-ok-btn">Aceptar</button>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- Referencias a Elementos del DOM ---
+        const fileInput = document.getElementById('anexo-file-input');
+        const uploadArea = document.getElementById('upload-area-label');
+        const fileLoadedState = document.getElementById('file-loaded-state');
+        const fileNameDisplay = document.getElementById('file-name');
+        const removeFileBtn = document.getElementById('remove-file-btn');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const dataGrid = document.getElementById('data-form-grid');
+        let isEditMode = false;
+        const editBtn = document.getElementById('edit-data-btn');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const mainContinueBtn = document.getElementById('main-continue-btn');
+        const mainCancelBtn = document.getElementById('main-cancel-btn');
+        const formInputs = document.querySelectorAll('#data-form-grid input');
+        const confirmSaveModal = document.getElementById('confirm-save-modal');
+        const confirmSaveBtn = document.getElementById('confirm-save-modal-btn');
+        const cancelSaveModalBtn = document.getElementById('cancel-save-modal-btn');
+        const successModal = document.getElementById('success-modal');
+        const successOkBtn = document.getElementById('success-ok-btn');
+        const wizardContainer = document.querySelector('.wizard-container');
+        // Aseguramos leer el ID solo si el contenedor existe
+        const convalidacionId = wizardContainer ? wizardContainer.dataset.convalidacionId : null;
+
+        // --- Verificación Inicial ---
+        if (!confirmSaveBtn || !cancelSaveModalBtn || !successOkBtn) {
+            console.error("Error crítico: No se encontraron los botones del modal.");
+            // Podrías mostrar un mensaje al usuario aquí si quieres
+            return; // Detiene la ejecución si los botones no existen
+        }
+        if (!convalidacionId) {
+             console.error("Error crítico: No se encontró el data-convalidacion-id en .wizard-container.");
+        }
+
+
+        // --- Funciones de UI ---
+        function showUploadArea() {
+            uploadArea.style.display = 'flex';
+            fileLoadedState.style.display = 'none';
+        }
+
+        function showFileLoaded(fileName) {
+            fileNameDisplay.textContent = fileName;
+            uploadArea.style.display = 'none';
+            fileLoadedState.style.display = 'flex';
+        }
+        
+        function populateForm(data) {
+            formInputs.forEach(input => {
+                if (data && data.hasOwnProperty(input.id)) {
+                    input.value = data[input.id] || '';
+                } else {
+                    input.value = ''; // Limpia si no hay datos
+                }
+            });
+        }
+
+        // --- Event Listener para la subida de archivos ---
+        fileInput.addEventListener('change', async function() {
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                showFileLoaded(file.name);
+                
+                const formData = new FormData();
+                formData.append('anexo_v_pdf', file);
+                loadingSpinner.style.display = 'block';
+
+                try {
+                    const response = await fetch("{{ url_for('previsualizar_anexo_api') }}", {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+                    loadingSpinner.style.display = 'none';
+
+                    if (result.success) {
+                        populateForm(result.data);
+                    } else {
+                        alert(`Error al procesar el archivo: ${result.error}`);
+                    }
+                } catch (error) {
+                    loadingSpinner.style.display = 'none';
+                    alert('Error de conexión al intentar previsualizar el archivo.');
+                }
+            }
+        });
+
+        removeFileBtn.addEventListener('click', function() {
+            fileInput.value = '';
+            populateForm({});
+            showUploadArea();
+        });
+
+        // --- Event Listeners para el modo de edición ---
+        function toggleEditMode(enable) {
+            isEditMode = enable;
+            formInputs.forEach(input => {
+                input.readOnly = !enable;
+                input.classList.toggle('editable', enable);
+            });
+
+            editBtn.textContent = enable ? 'Guardar Cambios' : 'Modificar';
+            cancelEditBtn.style.display = enable ? 'inline-block' : 'none';
+            mainContinueBtn.style.display = enable ? 'none' : 'inline-block';
+            mainCancelBtn.style.display = enable ? 'none' : 'inline-block';
+        }
+
+        editBtn.addEventListener('click', function() {
+            if (!isEditMode) {
+                toggleEditMode(true);
+            } else {
+                confirmSaveModal.style.display = 'flex';
+            }
+        });
+
+        cancelEditBtn.addEventListener('click', () => location.reload());
+        
+        cancelSaveModalBtn.addEventListener('click', () => confirmSaveModal.style.display = 'none');
+
+        // --- Event Listener para GUARDAR (corregido) ---
+        confirmSaveBtn.addEventListener('click', async function() {
+            // Verificación de seguridad
+            if (!convalidacionId) {
+                alert("Error crítico: No se encontró el ID del proceso. Recarga la página.");
+                return;
+            }
+
+            const dataToSave = {
+                convalidacion_id: convalidacionId
+            };
+            formInputs.forEach(input => {
+                dataToSave[input.id] = input.value;
+            });
+            
+            console.log("Datos que se enviarán al servidor:", JSON.stringify(dataToSave)); // Tu log
+
+            try {
+                const response = await fetch("{{ url_for('actualizar_datos_api') }}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(dataToSave)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || "Error desconocido del servidor.");
+                
+                confirmSaveModal.style.display = 'none';
+                successModal.style.display = 'flex'; // Muestra el modal de éxito
+                toggleEditMode(false); // Sale del modo edición
+
+            } catch(error) {
+                alert(`Error al guardar: ${error.message}`);
+                confirmSaveModal.style.display = 'none';
+            }
+        });
+        
+        // --- Event Listener para el modal de éxito ---
+        successOkBtn.addEventListener('click', function() {
+            successModal.style.display = 'none';
+        });
+
+
+        // --- REEMPLAZA EL BLOQUE 'if (mainContinueBtn)' CON ESTO: ---
+        if (mainContinueBtn) {
+            mainContinueBtn.addEventListener('click', async function(e) {
+                e.preventDefault(); 
+                
+                const hasFileSelected = fileInput.files.length > 0;
+                // Revisamos si ya hay un nombre de archivo en la pantalla (cargado previamente)
+                const hasFilePreloaded = fileNameDisplay.textContent.trim().length > 0;
+
+                // CASO 1: No hay archivo ni nuevo ni viejo -> Error
+                if (!hasFileSelected && !hasFilePreloaded) {
+                    alert("Debes cargar el Anexo V para continuar.");
+                    return;
+                }
+
+                // CASO 2: Archivo Nuevo Seleccionado -> Subir y Guardar
+                if (hasFileSelected) {
+                    const formData = new FormData();
+                    formData.append('anexo_v_pdf', fileInput.files[0]);
+                    
+                    // Efecto visual de carga
+                    mainContinueBtn.disabled = true;
+                    mainContinueBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+
+                    try {
+                        // USAMOS LA URL CORRECTA (La misma de la página actual)
+                        const res = await fetch("{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID) }}", {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest' // Esto le dice a Python que somos AJAX
+                            }
+                        });
+
+                        const data = await res.json();
+
+                        if (data.success) {
+                            // Éxito: Python nos manda la URL del paso 2, vamos allá
+                            window.location.href = data.redirect_url; 
+                        } else {
+                            alert("Error: " + (data.error || "Error desconocido"));
+                            resetButton();
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        alert("Hubo un error de conexión o servidor.");
+                        resetButton();
+                    }
+                } 
+                // CASO 3: Archivo ya existente (ya lo habías subido antes) -> Solo avanzar
+                else {
+                    // Simplemente vamos al paso 2
+                    window.location.href = "{{ url_for('proceso_convalidacion_paso', convalidacion_id=proceso.ConvalidacionID, mostrar_paso=2) }}";
+                }
+            });
+
+            function resetButton() {
+                mainContinueBtn.disabled = false;
+                mainContinueBtn.innerHTML = 'Guardar y Continuar';
+            }
+        }
+    });
+</script>
+{% endblock %}

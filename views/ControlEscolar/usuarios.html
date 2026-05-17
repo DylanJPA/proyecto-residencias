@@ -1,0 +1,151 @@
+{% extends "ControlEscolar/base_panel.html" %}
+
+{% block panel_content %}
+    <h3>USUARIOS REGISTRADOS</h3>
+
+    <div class="filters-container">
+        <input type="text" id="searchInput" placeholder="Buscar por correo o nombre..." />
+        
+        <select id="roleFilter">
+            <option value="">Todos los roles</option>
+            <option value="Presidente de Academia">Presidente de Academia</option>
+            <option value="Jefe de Carrera">Jefe de Carrera</option>
+            <option value="Control Escolar">Control Escolar</option>
+        </select>
+
+        <select id="statusFilter">
+            <option value="">Todos los estados</option>
+            <option value="Aceptado">Aceptado</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Rechazado">Rechazado</option>
+        </select>
+    </div>
+
+    <table id="usersTable">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Teléfono</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+    <div id="pagination"></div>
+
+    
+    
+   <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const usersTableBody = document.querySelector('#usersTable tbody');
+        const searchInput = document.getElementById('searchInput');
+        const roleFilter = document.getElementById('roleFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const paginationDiv = document.getElementById('pagination');
+        
+        const currentUserID = parseInt(document.body.dataset.currentUserid, 10);
+        
+        let allUsers = [];
+        let currentPage = 1;
+        const usersPerPage = 10;
+
+        async function fetchUsers() {
+            try {
+                const response = await fetch("{{ url_for('get_all_users_api') }}");
+                if (!response.ok) throw new Error('La respuesta de la red no fue correcta');
+                
+                let fetchedUsers = await response.json();
+                
+                // Filtramos para que no aparezcan ni el usuario actual NI los dados de baja
+                allUsers = fetchedUsers.filter(user => 
+                    user.UsuarioID !== currentUserID && user.Estado !== 'De Baja'
+                );
+                
+                applyFilters();
+            } catch (error) {
+                usersTableBody.innerHTML = `<tr><td colspan="6">Error al cargar usuarios: ${error.message}</td></tr>`;
+            }
+        }
+
+        function renderTable(users) {
+            usersTableBody.innerHTML = '';
+            if (users.length === 0) {
+                usersTableBody.innerHTML = '<tr><td colspan="6">No se encontraron usuarios que coincidan con los filtros.</td></tr>';
+                return;
+            }
+            users.forEach(user => {
+                const tr = document.createElement('tr');
+                const actionButton = `<a href="/panel/solicitud/${user.UsuarioID}" class="btn-review">Revisar</a>`;
+                
+                tr.innerHTML = `
+                    <td>${user.Nombre} ${user.ApellidoPaterno || ''} ${user.ApellidoMaterno || ''}</td>
+                    <td>${user.CorreoInstitucional}</td>
+                    <td>${user.Telefono}</td>
+                    <td>${user.Rol}</td>
+                    <td>${user.Estado}</td>
+                    <td>${actionButton}</td>
+                `;
+                usersTableBody.appendChild(tr);
+            });
+        }
+
+        function renderPaginationControls(totalUsers) {
+            paginationDiv.innerHTML = '';
+            const totalPages = Math.ceil(totalUsers.length / usersPerPage);
+            if (totalPages <= 1) {
+                paginationDiv.style.display = 'none';
+                return;
+            }
+            paginationDiv.style.display = 'flex';
+
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement('button');
+                btn.textContent = i;
+                if (i === currentPage) { btn.classList.add('active'); }
+                btn.addEventListener('click', () => {
+                    currentPage = i;
+                    applyFilters();
+                });
+                paginationDiv.appendChild(btn);
+            }
+        }
+
+        function applyFilters() {
+            const searchQuery = searchInput.value.toLowerCase();
+            const selectedRole = roleFilter.value;
+            const selectedStatus = statusFilter.value;
+
+            let filteredUsers = allUsers;
+
+            if (searchQuery) {
+                filteredUsers = filteredUsers.filter(user => 
+                    `${user.Nombre} ${user.ApellidoPaterno || ''} ${user.ApellidoMaterno || ''}`.toLowerCase().includes(searchQuery) ||
+                    user.CorreoInstitucional.toLowerCase().includes(searchQuery)
+                );
+            }
+            if (selectedRole) {
+                filteredUsers = filteredUsers.filter(user => user.Rol === selectedRole);
+            }
+            if (selectedStatus) {
+                filteredUsers = filteredUsers.filter(user => user.Estado === selectedStatus);
+            }
+            
+            const start = (currentPage - 1) * usersPerPage;
+            const paginatedUsers = filteredUsers.slice(start, start + usersPerPage);
+
+            renderTable(paginatedUsers);
+            renderPaginationControls(filteredUsers);
+        }
+        
+        searchInput.addEventListener('input', () => { currentPage = 1; applyFilters(); });
+        roleFilter.addEventListener('change', () => { currentPage = 1; applyFilters(); });
+        statusFilter.addEventListener('change', () => { currentPage = 1; applyFilters(); });
+
+        fetchUsers();
+    });
+</script>
+{% endblock %}

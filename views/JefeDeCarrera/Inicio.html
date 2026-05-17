@@ -1,0 +1,297 @@
+﻿{% extends "JefeDeCarrera/base_Jefe.html" %}
+
+{% block panel_content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+    .dashboard-wrapper {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
+
+    .kpi-card {
+        background-color: var(--sidebar-bg);
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-left: 5px solid transparent;
+        transition: 0.2s;
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-3px);
+    }
+
+    .kpi-info h3 {
+        margin: 0;
+        font-size: 2.2rem;
+        color: var(--main-text);
+        font-weight: bold;
+    }
+
+    .kpi-info p {
+        margin: 5px 0 0 0;
+        color: var(--sidebar-text);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+    }
+
+    .kpi-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+
+    /* Colores KPI */
+    .kpi-total {
+        border-left-color: #007bff;
+    }
+
+    .kpi-total .kpi-icon {
+        background: rgba(0, 123, 255, 0.1);
+        color: #007bff;
+    }
+
+    .kpi-progress {
+        border-left-color: #ffc107;
+    }
+
+    .kpi-progress .kpi-icon {
+        background: rgba(255, 193, 7, 0.1);
+        color: #ffc107;
+    }
+
+    .kpi-completed {
+        border-left-color: #28a745;
+    }
+
+    .kpi-completed .kpi-icon {
+        background: rgba(40, 167, 69, 0.1);
+        color: #28a745;
+    }
+
+    /* SECCION INFERIOR */
+    .dashboard-lower-section {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 25px;
+    }
+
+    @media (max-width: 900px) {
+        .dashboard-lower-section {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .dashboard-panel {
+        background: var(--sidebar-bg);
+        border-radius: 15px;
+        padding: 25px;
+        border: 1px solid var(--border-color);
+    }
+
+    .panel-title {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: var(--main-text);
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 10px;
+    }
+
+    /* Importante: height fijo para que al borrar el canvas no colapse el div */
+    .chart-container {
+        height: 250px;
+        display: flex;
+        justify-content: center;
+        position: relative;
+    }
+
+    /* LISTA RECIENTE */
+    .recent-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .recent-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .recent-item:last-child {
+        border-bottom: none;
+    }
+
+    .recent-info div:first-child {
+        font-weight: 600;
+        color: var(--main-text);
+    }
+
+    .recent-info div:last-child {
+        font-size: 0.8rem;
+        color: var(--sidebar-text);
+        margin-top: 2px;
+    }
+
+    /* Tags estado */
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-weight: bold;
+    }
+
+    .status-pendiente {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-realizado {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    body.dark-theme .status-pendiente {
+        background: #5d3a00;
+        color: #ffb74d;
+    }
+
+    body.dark-theme .status-realizado {
+        background: #1e4620;
+        color: #a5d6a7;
+    }
+</style>
+
+<div class="dashboard-wrapper">
+
+    <div>
+        <h1 style="margin:0; color: var(--main-text);">Hola, Jefe de Carrera</h1>
+        <p style="margin: 5px 0 0 0; color: var(--sidebar-text);">Resumen de tus firmas electrónicas.</p>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-total">
+            <div class="kpi-info">
+                <h3>{{ data.total }}</h3>
+                <p>Documentos Subidos</p>
+            </div>
+            <div class="kpi-icon"><i class="fas fa-file-pdf"></i></div>
+        </div>
+        <div class="kpi-card kpi-progress">
+            <div class="kpi-info">
+                <h3>{{ data.pendientes }}</h3>
+                <p>Pendientes</p>
+            </div>
+            <div class="kpi-icon"><i class="fas fa-clock"></i></div>
+        </div>
+        <div class="kpi-card kpi-completed">
+            <div class="kpi-info">
+                <h3>{{ data.realizados }}</h3>
+                <p>Realizados</p>
+            </div>
+            <div class="kpi-icon"><i class="fas fa-check-circle"></i></div>
+        </div>
+    </div>
+
+    <div class="dashboard-lower-section">
+
+        <div class="dashboard-panel">
+            <div class="panel-title">Estado de Firmas</div>
+            <div class="chart-container" id="chart-wrapper">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+
+        <div class="dashboard-panel">
+            <div class="panel-title">Actividad Reciente</div>
+
+            {% if data.recientes %}
+            <ul class="recent-list">
+                {% for item in data.recientes %}
+                <li class="recent-item">
+                    <div class="recent-info">
+                        <div>{{ item.NombreCaso }}</div>
+                        <div>
+                            #{{ item.ID }} • {{ item.FechaSubida.strftime('%d/%m/%Y') if item.FechaSubida else 'N/A' }}
+                        </div>
+                    </div>
+
+                    <div style="text-align: right;">
+                        <span class="status-badge status-{{ item.Estado | lower }}">
+                            {{ item.Estado }}
+                        </span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p style="text-align: center; color: var(--sidebar-text); margin-top: 20px;">No hay documentos recientes.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const pendientes = Number("{{ data.pendientes }}");
+        const realizados = Number("{{ data.realizados }}");
+        const total = Number("{{ data.total }}");
+
+        if (total > 0) {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            const textColor = getComputedStyle(document.body).getPropertyValue('--sidebar-text').trim();
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pendientes', 'Realizados'],
+                    datasets: [{
+                        data: [pendientes, realizados],
+                        backgroundColor: ['#ffc107', '#28a745'],
+                        borderWidth: 0,
+                        hoverOffset: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textColor, padding: 20 }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        } else {
+            document.getElementById('chart-wrapper').innerHTML =
+                '<p style="text-align: center; color: var(--sidebar-text); align-self: center;">No hay datos para graficar.</p>';
+        }
+    });
+</script>
+{% endblock %}

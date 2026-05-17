@@ -1,0 +1,288 @@
+{% extends base_template %}
+{% block panel_content %}
+<div class="compose-container">
+    <h3>Redactar Nuevo Mensaje</h3>
+    <form id="compose-form" enctype="multipart/form-data">
+        <div class="form-field">
+            <label for="recipients">Para:</label>
+            <input type="text" name="recipients" id="recipients" placeholder="Escribe uno o más correos, separados por comas" required>
+        </div>
+        <div class="form-field">
+            <label for="subject">Asunto:</label>
+            <input type="text" name="subject" id="subject" required>
+        </div>
+        <div class="form-field">
+            <label for="body">Mensaje:</label>
+            <textarea name="body" id="body" rows="8" required></textarea>
+        </div>
+        <div class="form-field">
+            <label for="attachments">Adjuntar Archivos (PDF):</label>
+            <div class="file-input-wrapper">
+                <button type="button" class="btn file-btn">
+                    <i class="fas fa-paperclip"></i> Elegir archivos
+                </button>
+                <span id="file-placeholder">Sin archivos seleccionados</span>
+                <input type="file" name="attachments" id="attachments" accept=".pdf" multiple style="display: none;">
+            </div>
+            <div id="file-list-container"></div>
+            <div id="file-pagination-container"></div>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-btn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Enviar Mensaje</button>
+        </div>
+    </form>
+</div>
+
+<div id="confirm-send-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Confirmar Envío</h2>
+        <p>¿Estás seguro de que deseas enviar este correo?</p>
+        <div class="summary">
+            <div class="summary-item">
+                <strong>Para:</strong>
+                <div id="summary-recipients"></div>
+            </div>
+            <div class="summary-item">
+                <strong>Archivos Adjuntos:</strong>
+                <ul id="summary-files"></ul>
+            </div>
+        </div>
+        <div class="modal-buttons">
+            <button type="button" class="btn btn-secondary" id="cancel-send-btn">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="confirm-send-btn">Sí, Enviar</button>
+        </div>
+    </div>
+</div>
+
+<div id="error-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #d93025;">Error al Enviar</h2>
+        <p id="error-modal-text"></p>
+        <button class="btn btn-secondary" id="error-modal-ok-btn">Aceptar</button>
+    </div>
+</div>
+
+<div id="success-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #28a745;">¡Éxito!</h2>
+        <p>Tu mensaje ha sido enviado correctamente.</p>
+        <button class="btn btn-primary" id="success-modal-ok-btn">Aceptar</button>
+    </div>
+</div>
+<style>
+    .compose-container { max-width: 800px; margin: auto; padding: 30px; background-color: var(--table-bg); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .form-field { margin-bottom: 20px; }
+    .form-field label { display: block; margin-bottom: 8px; font-weight: bold; }
+    .form-field input, .form-field textarea {
+        width: 100%; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);
+        font-size: 1rem; box-sizing: border-box; background-color: var(--main-bg); color: var(--main-text);
+    }
+    .form-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 20px;}
+    .btn { 
+        padding: 12px 25px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; 
+        cursor: pointer; transition: all 0.3s ease; border: none; text-transform: uppercase; 
+        text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-primary { background-color: #28a745; color: white; }
+    .btn-primary:hover { background-color: #218838; }
+    .btn-secondary { background-color: #6c757d; color: white; }
+    .btn-secondary:hover { background-color: #5a6268; }
+    .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+    .file-input-wrapper { display: flex; align-items: center; gap: 15px; }
+    .file-btn { background-color: #6c757d; color: white; padding: 10px 15px; }
+    #file-placeholder { font-style: italic; color: #888; }
+    #file-list-container { margin-top: 15px; }
+    .file-item {
+        display: flex; justify-content: space-between; align-items: center;
+        background-color: var(--main-bg); padding: 8px 12px; border-radius: 5px;
+        margin-bottom: 5px; border: 1px solid var(--border-color);
+    }
+    .remove-file-btn {
+        background: none; border: none; color: #d93025;
+        cursor: pointer; font-size: 1.2rem;
+    }
+    .summary { text-align: left; margin: 20px 0; background-color: var(--main-bg); padding: 15px; border-radius: 5px; max-height: 200px; overflow-y: auto;}
+    .summary-item { margin-bottom: 10px; }
+    .summary-item ul { padding-left: 20px; margin: 5px 0 0; }
+    #file-pagination-container { text-align: center; margin-top: 10px; }
+    .file-page-btn { background: #eee; border: 1px solid #ccc; border-radius: 4px; padding: 2px 8px; cursor: pointer; margin: 0 5px;}
+    .file-page-btn.active { background: #007bff; color: white; }
+    body.dark-theme .file-page-btn { background: #333; border-color: #555; color: white;}
+    body.dark-theme .file-page-btn.active { background: #007bff; }
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-content { background-color: var(--sidebar-bg); padding: 30px 40px; border-radius: 10px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); max-width: 450px; }
+    .modal-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- SECCIÓN DE CONSTANTES ---
+        const form = document.getElementById('compose-form');
+        const realFileInput = document.getElementById('attachments');
+        const fileBtn = document.querySelector('.file-btn');
+        const filePlaceholder = document.getElementById('file-placeholder');
+        const fileListContainer = document.getElementById('file-list-container');
+        const filePaginationContainer = document.getElementById('file-pagination-container');
+        const confirmSendModal = document.getElementById('confirm-send-modal');
+        const errorModal = document.getElementById('error-modal');
+        const errorModalText = document.getElementById('error-modal-text');
+        const errorModalOkBtn = document.getElementById('error-modal-ok-btn');
+        
+        // --- (CORREGIDO) AÑADIMOS LAS CONSTANTES PARA EL MODAL DE ÉXITO ---
+        const successModal = document.getElementById('success-modal');
+        const successModalOkBtn = document.getElementById('success-modal-ok-btn');
+        
+        let attachedFiles = [];
+        let fileCurrentPage = 1;
+        const filesPerPage = 3;
+
+        // --- FUNCIÓN PARA MOSTRAR LOS ARCHIVOS ---
+        function renderFileList() {
+            fileListContainer.innerHTML = '';
+            filePaginationContainer.innerHTML = '';
+            if (attachedFiles.length === 0) {
+                filePlaceholder.style.display = 'inline';
+                return;
+            }
+            filePlaceholder.style.display = 'none';
+            const totalPages = Math.ceil(attachedFiles.length / filesPerPage);
+            const start = (fileCurrentPage - 1) * filesPerPage;
+            const paginatedFiles = attachedFiles.slice(start, start + filesPerPage);
+            paginatedFiles.forEach((file, index) => {
+                const realIndex = start + index;
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span>${file.name}</span>
+                    <button type="button" class="remove-file-btn" data-index="${realIndex}">&times;</button>
+                `;
+                fileListContainer.appendChild(fileItem);
+            });
+            if (totalPages > 1) {
+                for (let i = 1; i <= totalPages; i++) {
+                    const pageBtn = document.createElement('button');
+                    pageBtn.textContent = i;
+                    pageBtn.className = 'file-page-btn';
+                    if (i === fileCurrentPage) pageBtn.classList.add('active');
+                    pageBtn.addEventListener('click', () => { fileCurrentPage = i; renderFileList(); });
+                    filePaginationContainer.appendChild(pageBtn);
+                }
+            }
+        }
+        
+        // --- EVENTOS PARA MANEJAR ARCHIVOS ADJUNTOS ---
+        fileBtn.addEventListener('click', () => { realFileInput.click(); });
+        realFileInput.addEventListener('change', () => {
+            attachedFiles.push(...realFileInput.files);
+            renderFileList();
+        });
+        fileListContainer.addEventListener('click', (event) => {
+            if (event.target.classList.contains('remove-file-btn')) {
+                const indexToRemove = parseInt(event.target.dataset.index, 10);
+                attachedFiles.splice(indexToRemove, 1);
+                if (fileCurrentPage > Math.ceil(attachedFiles.length / filesPerPage) && fileCurrentPage > 1) {
+                    fileCurrentPage--;
+                }
+                renderFileList();
+            }
+        });
+        
+        // --- EVENTOS DE LOS BOTONES DE LOS MODALES ---
+        errorModalOkBtn.addEventListener('click', () => { errorModal.style.display = 'none'; });
+
+        // --- (CORREGIDO) NUEVO EVENTO PARA EL MODAL DE ÉXITO ---
+        successModalOkBtn.addEventListener('click', () => {
+            successModal.style.display = 'none';
+            // REDIRECCIÓN CORRECTA
+            window.location.href = "{{ return_url }}";
+        });
+
+        // --- (CORREGIDO) EVENTO DEL BOTÓN CANCELAR ---
+        document.getElementById('cancel-btn').addEventListener('click', () => {
+            // REDIRECCIÓN CORRECTA
+            window.location.href = "{{ return_url }}";
+        });
+        
+        // --- LÓGICA DE ENVÍO ---
+        // 1. AL HACER SUBMIT, SE VALIDA Y SE MUESTRA EL MODAL DE CONFIRMACIÓN
+        form.addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const recipients = document.getElementById('recipients').value;
+
+    if (!recipients.trim()) {
+        errorModalText.textContent = 'El campo "Para:" no puede estar vacío.';
+        errorModal.style.display = 'flex';
+        return;
+    }
+
+    // --- ÚNICO BLOQUE DE VALIDACIÓN (Versión correcta) ---
+    try {
+        const validationResponse = await fetch("{{ url_for('api_validate_emails') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ recipients: recipients })
+        });
+        const validationResult = await validationResponse.json();
+        if (!validationResponse.ok) {
+            // Si la validación falla, muestra el error y DETIENE la ejecución con 'return'
+            errorModalText.textContent = validationResult.error;
+            errorModal.style.display = 'flex';
+            return; 
+        }
+    } catch (e) {
+        alert('Error de comunicación al validar destinatarios.');
+        return;
+    }
+
+    // --- Este código SOLO se ejecuta si la validación fue exitosa ---
+    document.getElementById('summary-recipients').textContent = recipients;
+    const filesList = document.getElementById('summary-files');
+    filesList.innerHTML = attachedFiles.length > 0
+        ? attachedFiles.map(f => `<li>${f.name}</li>`).join('')
+        : '<li>Sin archivos adjuntos</li>';
+    
+    confirmSendModal.style.display = 'flex';
+});
+        
+        document.getElementById('cancel-send-btn').addEventListener('click', () => {
+            confirmSendModal.style.display = 'none';
+        });
+        
+        // 2. AL CONFIRMAR, SE ENVÍA EL FORMULARIO
+        document.getElementById('confirm-send-btn').addEventListener('click', async () => {
+            confirmSendModal.style.display = 'none';
+            const submitButton = form.querySelector('button[type="submit"]');
+            submitButton.textContent = 'Enviando...';
+            submitButton.disabled = true;
+
+            const formData = new FormData();
+            formData.append('recipients', document.getElementById('recipients').value);
+            formData.append('subject', document.getElementById('subject').value);
+            formData.append('body', document.getElementById('body').value);
+            attachedFiles.forEach(file => {
+                formData.append('attachments', file, file.name);
+            });
+
+            try {
+                const response = await fetch("{{ url_for('api_enviar_mensaje') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (!response.ok) { throw new Error(result.error || 'Error desconocido.'); }
+                
+                // --- (CORREGIDO) SE MUESTRA EL MODAL DE ÉXITO EN LUGAR DEL ALERT ---
+                successModal.style.display = 'flex';
+
+            } catch (error) {
+                errorModalText.textContent = error.message;
+                errorModal.style.display = 'flex';
+            } finally {
+                submitButton.textContent = 'Enviar Mensaje';
+                submitButton.disabled = false;
+            }
+        });
+    });
+</script>
+{% endblock %}

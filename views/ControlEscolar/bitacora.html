@@ -1,0 +1,118 @@
+{% extends "ControlEscolar/base_panel.html" %}
+
+{% block panel_content %}
+    <h3>BITÁCORA DE ACCIONES</h3>
+
+    <div class="filters-container">
+        <input type="text" id="searchInput" placeholder="Buscar por nombre de admin o afectado..." />
+    </div>
+
+    <table id="bitacoraTable">
+        <thead>
+            <tr>
+                <th>Fecha y Hora</th>
+                <th>Administrador</th>
+                <th>N° Empleado (Admin)</th>
+                <th>Acción</th>
+                <th>Usuario Afectado</th> <th>Detalles</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    
+    <div id="pagination"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tableBody = document.querySelector('#bitacoraTable tbody');
+            const searchInput = document.getElementById('searchInput');
+            const paginationDiv = document.getElementById('pagination');
+            let allLogs = [];
+
+            let currentPage = 1;
+            const logsPerPage = 20;
+
+            async function fetchLogs() {
+                try {
+                    const response = await fetch("{{ url_for('get_bitacora_api') }}");
+                    if (!response.ok) throw new Error('Error de red');
+                    allLogs = await response.json();
+                    applyFilters();
+                } catch (error) {
+                    tableBody.innerHTML = `<tr><td colspan="6">Error al cargar la bitácora.</td></tr>`;
+                }
+            }
+
+            function renderTable(logs) {
+                tableBody.innerHTML = '';
+                if (logs.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6">No se encontraron acciones que coincidan con la búsqueda.</td></tr>';
+                    return;
+                }
+                logs.forEach(log => {
+                    const tr = document.createElement('tr');
+                    const date = new Date(log.FechaAccion);
+                    const formattedDate = date.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+                    
+                    // --- CAMBIO: Añadida la celda para el nombre del usuario afectado ---
+                    tr.innerHTML = `
+                        <td>${formattedDate}</td>
+                        <td>${log.AdminNombre} ${log.AdminApellidoPaterno || ''}</td>
+                        <td>${log.AdminNumeroEmpleado}</td>
+                        <td>${log.Accion}</td>
+                        <td>${log.AfectadoNombre} ${log.AfectadoApellidoPaterno || ''}</td>
+                        <td>
+                            <a href="/panel/bitacora/${log.BitacoraID}" class="btn-review">Revisar</a>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+            
+            function renderPaginationControls(totalLogs) {
+                paginationDiv.innerHTML = '';
+                const totalPages = Math.ceil(totalLogs.length / logsPerPage);
+                if (totalPages <= 1) return;
+
+                for (let i = 1; i <= totalPages; i++) {
+                    const btn = document.createElement('button');
+                    btn.textContent = i;
+                    if (i === currentPage) {
+                        btn.classList.add('active');
+                    }
+                    btn.addEventListener('click', () => {
+                        currentPage = i;
+                        applyFilters();
+                    });
+                    paginationDiv.appendChild(btn);
+                }
+            }
+
+            function applyFilters() {
+                const query = searchInput.value.toLowerCase();
+                let filteredLogs = allLogs;
+
+                if (query) {
+                    filteredLogs = allLogs.filter(log => {
+                        const adminName = `${log.AdminNombre || ''} ${log.AdminApellidoPaterno || ''}`.toLowerCase();
+                        const afectadoName = `${log.AfectadoNombre || ''} ${log.AfectadoApellidoPaterno || ''}`.toLowerCase();
+                        return adminName.includes(query) || afectadoName.includes(query);
+                    });
+                }
+                
+                const start = (currentPage - 1) * logsPerPage;
+                const paginatedLogs = filteredLogs.slice(start, start + logsPerPage);
+
+                renderTable(paginatedLogs);
+                renderPaginationControls(filteredLogs);
+            }
+
+            searchInput.addEventListener('input', () => {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            fetchLogs();
+        });
+    </script>
+{% endblock %}

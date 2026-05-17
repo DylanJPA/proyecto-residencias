@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Usuario - Sistema TESCo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- CAMBIO: Hacemos el body más flexible para evitar cortes --- */
+        html {
+            height: 100%;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%; /* Permite que el cuerpo crezca si es necesario */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 0; /* Añade espacio vertical por si el contenido es muy alto */
+            box-sizing: border-box;
+        }
+
+        .registro-container {
+            display: flex;
+            width: 1000px;
+            /* CAMBIO: Eliminamos la altura fija para que se adapte al contenido */
+            /* height: 650px; */
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .registro-left {
+            flex: 1;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 50px;
+            text-align: center;
+            position: relative;
+            /* --- CAMBIO: Tono de verde más claro y suave --- */
+            background-image: linear-gradient(135deg, #4CAF50 0%, #28a745 100%);
+        }
+
+        .registro-left h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1.2;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+        }
+        .registro-left p {
+            font-size: 1.1rem;
+            margin-top: 20px;
+            opacity: 0.9;
+        }
+        /* --- NUEVO: Estilo para el texto de aviso --- */
+        .registro-left .notice {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            padding-top: 20px;
+        }
+
+
+        .registro-right {
+            flex: 1.2;
+            background-color: #ffffff; /* Fondo blanco limpio */
+            padding: 40px 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            /* CAMBIO: Permite el scroll interno si el contenido es demasiado alto */
+            overflow-y: auto;
+        }
+        .registro-right h1 {
+            text-align: center;
+            color: #333;
+            margin-top: 0;
+            margin-bottom: 30px;
+            font-size: 2.2rem;
+            /* --- CAMBIO: Fuente más elegante para el título del formulario --- */
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+        }
+
+        /* ... El resto de los estilos del formulario permanecen casi iguales ... */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px 30px;
+        }
+        .form-field { display: flex; flex-direction: column; }
+        .form-field.full-width { grid-column: 1 / -1; }
+        .form-field label { margin-bottom: 8px; color: #555; font-weight: bold; }
+        .form-field input, .form-field select {
+            padding: 12px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 1rem; box-sizing: border-box; width: 100%;
+            transition: border-color 0.3s ease;
+        }
+        .form-field input:focus, .form-field select:focus {
+            outline: none; border-color: #4CAF50;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+        .password-wrapper { position: relative; }
+        .password-wrapper i {
+            position: absolute; top: 50%; right: 15px;
+            transform: translateY(-50%); color: #aaa; cursor: pointer;
+        }
+        .error-message { color: #d93025; font-size: 0.8rem; margin-top: 5px; display: none; }
+        .form-actions {
+            grid-column: 1 / -1; display: flex; justify-content: flex-end;
+            gap: 15px; margin-top: 30px;
+        }
+        .btn {
+            padding: 12px 30px; border: none; border-radius: 8px;
+            font-size: 1rem; font-weight: bold; cursor: pointer; transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background-color: #28a745; color: white;
+            box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3);
+        }
+        .btn-primary:hover { background-color: #218838; }
+        .btn-secondary {
+            background-color: #f0f0f0; color: #333; border: 1px solid #ddd;
+        }
+        .btn-secondary:hover { background-color: #e0e0e0; }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); display: none; justify-content: center;
+            align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background-color: white; padding: 40px; border-radius: 10px;
+            text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        .modal-content h2 { color: #28a745; margin-bottom: 15px; }
+        .modal-content p { color: #555; margin-bottom: 25px; }
+
+    </style>
+</head>
+<body>
+    <div class="registro-container">
+        <div class="registro-left">
+            <h2>Únete a Nuestra Comunidad</h2>
+            <p>Registra tu cuenta para acceder a todas las funcionalidades del sistema.</p>
+            <p class="notice">Una vez completado el registro, su cuenta quedará pendiente de validación y aprobación por parte de un administrador. Agradecemos su paciencia.</p>
+        </div>
+        <div class="registro-right">
+            <h1>Crear Nueva Cuenta</h1>
+            <form id="registro-form" novalidate>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="nombre">Nombre(s)</label>
+                        <input type="text" id="nombre" name="nombre">
+                        <span class="error-message">Este campo es requerido.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="apellido-paterno">Apellido Paterno</label>
+                        <input type="text" id="apellido-paterno" name="apellido_paterno">
+                        <span class="error-message">Este campo es requerido.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="apellido-materno">Apellido Materno</label>
+                        <input type="text" id="apellido-materno" name="apellido_materno">
+                        <span class="error-message">Este campo es requerido.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="telefono">Teléfono</label>
+                        <input type="tel" id="telefono" name="telefono">
+                        <span class="error-message">Debe ser un número de 10 dígitos.</span>
+                    </div>
+                    <div class="form-field full-width">
+                        <label for="correo">Correo Institucional</label>
+                        <input type="email" id="correo" name="correo">
+                        <span class="error-message">Correo no válido.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="num-empleado">Número de Empleado</label>
+                        <input type="text" id="num-empleado" name="num_empleado">
+                        <span class="error-message">Este campo es requerido.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="escuela">Escuela de Procedencia</label>
+                        <input type="text" id="escuela" name="escuela">
+                        <span class="error-message">Este campo es requerido.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="password">Contraseña</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="password" name="password">
+                            <i class="fas fa-eye" onclick="togglePasswordVisibility('password')"></i>
+                        </div>
+                        <span class="error-message">Debe incluir una mayúscula y un caracter especial.</span>
+                    </div>
+                    <div class="form-field">
+                        <label for="confirm-password">Confirmar Contraseña</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="confirm-password" name="confirm_password">
+                            <i class="fas fa-eye" onclick="togglePasswordVisibility('confirm-password')"></i>
+                        </div>
+                        <span class="error-message">Las contraseñas no coinciden.</span>
+                    </div>
+                    <div class="form-field full-width">
+                        <label for="rol">Rol</label>
+                        <select id="rol" name="rol">
+    <option value="">-- Selecciona un rol --</option>
+    <option value="Presidente de Academia">Presidente de Academia</option>
+    <option value="Jefe de Carrera">Jefe de Carrera</option>
+    <option value="Control Escolar">Control Escolar</option>
+</select>
+                        <span class="error-message">Debes seleccionar un rol.</span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancel-btn">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Confirmar Cuenta</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="success-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>¡Éxito!</h2>
+            <p>La cuenta ha sido registrada correctamente.</p>
+            <button class="btn btn-primary" id="modal-ok-btn">Aceptar</button>
+        </div>
+    </div>
+
+   <script>
+    // Lógica para ver/ocultar contraseñas (sin cambios)
+    function togglePasswordVisibility(fieldId) {
+        const input = document.getElementById(fieldId);
+        const icon = input.nextElementSibling;
+        const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+        input.setAttribute('type', type);
+        icon.classList.toggle('fa-eye-slash');
+    }
+
+    const form = document.getElementById('registro-form');
+    const successModal = document.getElementById('success-modal');
+
+    // --- LÓGICA DE ENVÍO DEL FORMULARIO ACTUALIZADA ---
+    form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        
+        // Primero, validamos el formulario en el lado del cliente
+        if (validateForm()) {
+            // Si la validación es exitosa, recolectamos los datos
+            const formData = new FormData(form);
+            const userData = Object.fromEntries(formData.entries());
+
+            // Eliminamos la confirmación de la contraseña, no necesitamos enviarla
+            delete userData['confirm-password'];
+
+            // Enviamos los datos al backend usando fetch
+            fetch("{{ url_for('registro_page') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(userData)
+            })
+            .then(response => response.json().then(data => ({ status: response.status, body: data })))
+            .then(({ status, body }) => {
+                if (status === 201) { // 201 Creado (éxito)
+                    // Si el backend confirma que se creó, mostramos la modal de éxito
+                    successModal.style.display = 'flex';
+                } else {
+                    // Si el backend devuelve un error, lo mostramos
+                    alert(`Error al crear la cuenta: ${body.error}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Ocurrió un error de comunicación con el servidor.');
+            });
+        }
+    });
+
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+        window.location.href = "{{ url_for('login_page') }}";
+    });
+    
+    document.getElementById('modal-ok-btn').addEventListener('click', () => {
+        successModal.style.display = 'none';
+        window.location.href = "{{ url_for('login_page') }}";
+    });
+
+    function validateForm() {
+        // ... (la función de validación no necesita cambios)
+        let isValid = true;
+        document.querySelectorAll('.error-message').forEach(el => el.style.display = 'none');
+        const fieldsToValidate = ['nombre', 'apellido-paterno', 'apellido-materno', 'telefono', 'correo', 'num-empleado', 'escuela', 'password', 'confirm-password', 'rol'];
+        fieldsToValidate.forEach(id => {
+            const input = document.getElementById(id);
+            let errorSpan = input.parentElement.classList.contains('password-wrapper') ? input.parentElement.nextElementSibling : input.nextElementSibling;
+            if (input.value.trim() === '') {
+                errorSpan.textContent = 'Este campo es requerido.';
+                errorSpan.style.display = 'block';
+                isValid = false; return;
+            }
+            if (id === 'telefono') {
+                if (!/^\d{10}$/.test(input.value)) {
+                    errorSpan.textContent = 'Debe ser un número de 10 dígitos.'; errorSpan.style.display = 'block'; isValid = false;
+                }
+            }
+            if (id === 'password') {
+                if (!/^(?=.*[A-Z])(?=.*[!@#$&*]).*$/.test(input.value)) {
+                    errorSpan.textContent = 'Debe incluir una mayúscula y un caracter especial.'; errorSpan.style.display = 'block'; isValid = false;
+                }
+            }
+            if (id === 'confirm-password') {
+                const password = document.getElementById('password').value;
+                if (input.value !== password) {
+                    errorSpan.textContent = 'Las contraseñas no coinciden.'; errorSpan.style.display = 'block'; isValid = false;
+                }
+            }
+        });
+        return isValid;
+    }
+</script>
+</body>
+</html>

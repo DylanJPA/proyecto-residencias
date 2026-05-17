@@ -1,0 +1,2278 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+<!-- SweetAlert2 CSS & JS -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    /* === ESTILOS IDÉNTICOS A PASO 2 === */
+    .wizard-container {
+        padding: 25px 35px;
+        background-color: var(--sidebar-bg);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        min-height: 80vh;
+    }
+
+    .stepper {
+        display: flex;
+        list-style: none;
+        padding: 0;
+        margin: 0 0 30px 0;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 15px;
+    }
+
+    .stepper .step {
+        flex: 1;
+        text-align: center;
+        color: var(--sidebar-text);
+        position: relative;
+    }
+
+    .stepper .step .step-number {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: var(--main-bg);
+        border: 2px solid var(--border-color);
+        display: inline-block;
+        line-height: 26px;
+        font-weight: bold;
+        margin-bottom: 5px;
+        transition: all 0.2s ease;
+    }
+
+    .stepper .step a {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    /* Estados del Stepper */
+    .stepper .step.completed .step-number {
+        border-color: #28a745;
+        color: #28a745;
+        cursor: pointer;
+    }
+
+    .stepper .step.completed a:hover .step-number {
+        background-color: #e9f5ec;
+    }
+
+    .stepper .step.completed a:hover .step-title {
+        color: var(--main-text);
+    }
+
+    .stepper .step.active .step-number {
+        background-color: #28a745;
+        border-color: #28a745;
+        color: white;
+        cursor: default;
+    }
+
+    .stepper .step.active .step-title {
+        color: var(--main-text);
+        font-weight: bold;
+    }
+
+    /* Content Area */
+    .step-content {
+        flex-grow: 1;
+        padding: 20px 0;
+    }
+
+    /* Professional Form */
+    .form-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .status-card {
+        background-color: var(--main-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 30px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    }
+
+    .status-header h3 {
+        margin: 0 0 20px 0;
+        font-size: 1.3rem;
+        display: flex;
+        align-items: center;
+        color: var(--main-text);
+        border-bottom: 2px solid var(--border-color);
+        padding-bottom: 15px;
+    }
+
+    .status-icon {
+        margin-right: 12px;
+        font-size: 1.4rem;
+    }
+
+    .status-icon.pending {
+        color: #f59e0b;
+    }
+
+    .status-icon.ok {
+        color: #10b981;
+    }
+
+    .inst-badge-large {
+        display: inline-flex;
+        align-items: center;
+        width: 100%;
+        padding: 15px 20px;
+        background-color: var(--sidebar-hover-bg);
+        color: var(--sidebar-active-text);
+        border-radius: 8px;
+        font-size: 1.1rem;
+        margin-bottom: 25px;
+        border-left: 5px solid var(--sidebar-active-text);
+        font-weight: 500;
+    }
+
+    .inst-badge-large i {
+        margin-right: 15px;
+        font-size: 1.5rem;
+    }
+
+    .form-group-row {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        flex: 1;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--main-text);
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 12px 15px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background-color: var(--sidebar-bg);
+        color: var(--main-text);
+        font-size: 1rem;
+        transition: border-color 0.3s, box-shadow 0.3s;
+        box-sizing: border-box;
+        /* Fix for full width */
+    }
+
+    .form-control:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        outline: none;
+    }
+
+    .helper-text {
+        font-size: 0.9rem;
+        color: var(--sidebar-text);
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    /* Actions */
+    .wizard-actions {
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .btn {
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: bold;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+
+    .btn-cancel {
+        background-color: #6c757d;
+        color: white;
+    }
+
+    .btn-cancel:hover {
+        background-color: #5a6268;
+    }
+
+    .btn-next {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .btn-next:hover {
+        background-color: #218838;
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.2);
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    /* SweetAlert2 Dark Mode Overrides */
+    body.dark-theme .swal2-popup {
+        background-color: var(--sidebar-bg);
+        color: var(--main-text);
+        border: 1px solid var(--border-color);
+    }
+
+    body.dark-theme .swal2-title,
+    body.dark-theme .swal2-html-container {
+        color: var(--main-text) !important;
+    }
+
+    body.dark-theme .swal2-content {
+        color: var(--sidebar-text) !important;
+    }
+
+    /* Specific overrides for the lists and paragraphs inside the modal */
+    body.dark-theme .swal2-html-container ul,
+    body.dark-theme .swal2-html-container li,
+    body.dark-theme .swal2-html-container p {
+        color: #e1e9f2 !important;
+        /* Force light text */
+    }
+
+    /* FIX: Ensure SweetAlert appears ABOVE the manual modal (z-index: 9999) */
+    .swal2-container {
+        z-index: 20000 !important;
+    }
+</style>
+
+<div class="wizard-container">
+
+    <!-- Stepper Exacto del Paso 2 -->
+    <ul class="stepper">
+        <li class="step completed">
+            <a href="?step=1">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-title">Datos Generales</div>
+            </a>
+        </li>
+        <li class="step completed">
+            <a href="?step=2">
+                <div class="step-number"><i class="fas fa-check"></i></div>
+                <div class="step-title">Cargar Historial</div>
+            </a>
+        </li>
+        <li class="step active">
+            <div class="step-number">3</div>
+            <div class="step-title">Análisis</div>
+        </li>
+        <li class="step {{ 'completed' if max_step >= 4 else '' }}">
+            {% if max_step >= 4 %}
+            <a href="?step=4">
+                <div class="step-number">4</div>
+                <div class="step-title">Dictamen</div>
+            </a>
+            {% else %}
+            <div class="step-number">4</div>
+            <div class="step-title">Dictamen</div>
+            {% endif %}
+        </li>
+    </ul>
+
+    <div class="step-content">
+
+        <!-- Loading -->
+        <div id="loading-check" style="text-align: center; padding: 60px;">
+            <i class="fas fa-spinner fa-spin fa-3x" style="color: #007bff; margin-bottom: 20px;"></i>
+            <p style="font-size: 1.2rem; color: var(--main-text);">Verificando datos institucionales...</p>
+        </div>
+
+        <!-- Missing Data Section -->
+        <div id="section-missing-data" class="hidden form-container">
+            <div class="status-card">
+                <div class="status-header">
+                    <h3><i class="fas fa-exclamation-triangle status-icon pending"></i> Completar Información Académica
+                    </h3>
+                </div>
+
+                <div class="inst-badge-large">
+                    <i class="fas fa-university"></i>
+                    <span id="display-institucion">Cargando Institución...</span>
+                </div>
+
+                <div class="form-group" id="group-cct">
+                    <label class="form-label">Clave de Centro de Trabajo (CCT):</label>
+                    <input type="text" id="input-cct" class="form-control" placeholder="Ej. 15USU1234X">
+                </div>
+
+                <div class="form-group-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label class="form-label">Clave del Plan:</label>
+                        <input type="text" id="input-clave-plan" class="form-control" placeholder="Ej. 2010">
+                    </div>
+                    <div class="form-group" style="flex: 2;">
+                        <label class="form-label">Nombre del Plan o Carrera:</label>
+                        <input type="text" id="input-nombre-plan" class="form-control"
+                            placeholder="Ej. Ingeniería en Sistemas Computacionales 2010">
+                    </div>
+                </div>
+
+                <div class="helper-text">
+                    <i class="fas fa-info-circle"></i>
+                    Revise que la información pre-cargada coincida con el historial académico del alumno.
+                </div>
+
+                <div style="text-align: right; margin-top: 30px;">
+                    <button class="btn btn-next" onclick="confirmarYGuardar()">
+                        Guardar Información <i class="fas fa-arrow-right" style="margin-left: 10px;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carga ZIP/RAR Section -->
+        <div id="section-upload-zip" class="hidden form-container">
+            <div class="status-card">
+                <div class="status-header">
+                    <h3><i class="fas fa-file-archive status-icon pending"></i> Cargar Temarios (ZIP/RAR)</h3>
+                </div>
+
+                <p style="color: var(--sidebar-text); margin-bottom: 20px;">
+                    El plan de estudios está registrado, pero <strong>no se encontraron temarios</strong> en la base de
+                    datos.
+                    Por favor, suba un archivo <strong>ZIP o RAR</strong> con los PDFs de cada asignatura para
+                    procesarlos
+                    automáticamente.
+                </p>
+
+                <div class="upload-area" id="drop-zone-zip"
+                    style="border: 2px dashed var(--border-color); padding: 40px; text-align: center; border-radius: 12px; cursor: pointer; transition: all 0.3s;">
+                    <i class="fas fa-cloud-upload-alt"
+                        style="font-size: 3rem; color: #007bff; margin-bottom: 15px;"></i>
+                    <h4 style="color: var(--main-text);">Arrastre el archivo ZIP o RAR aquí o haga clic</h4>
+                    <span style="display: block; color: var(--sidebar-text); font-size: 0.9rem; margin-top: 5px;">Máximo
+                        50MB</span>
+                    <input type="file" id="input-zip" accept=".zip,.rar" style="display: none;">
+                </div>
+
+                <!-- Progreso -->
+                <div id="progress-container" class="hidden" style="margin-top: 25px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span style="font-weight: bold; color: var(--main-text);">Procesando temarios con IA...</span>
+                        <span id="progress-text" style="color: var(--sidebar-text);">0%</span>
+                    </div>
+                    <div
+                        style="width: 100%; background-color: var(--border-color); border-radius: 10px; height: 10px; overflow: hidden;">
+                        <div id="progress-bar"
+                            style="width: 0%; height: 100%; background-color: #007bff; transition: width 0.4s;"></div>
+                    </div>
+                </div>
+
+                <div style="text-align: right; margin-top: 30px;">
+                    <!-- Botón Omitir por si quieren hacerlo manual -->
+                    <button class="btn btn-cancel" onclick="location.reload()" style="margin-right: 10px;">Verificar
+                        Nuevamente</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ready / Success Section -->
+        <div id="section-ready" class="hidden form-container">
+            <div class="status-card" style="border-left: 5px solid #28a745; text-align: center; padding: 50px;">
+                <i class="fas fa-check-circle" style="font-size: 4rem; color: #28a745; margin-bottom: 20px;"></i>
+                <h2 style="color: var(--main-text); margin-bottom: 10px;">Información Validada</h2>
+                <p style="font-size: 1.1rem; color: var(--sidebar-text); margin-bottom: 30px;" id="ready-message">
+                    La institución y el plan de estudios están correctamente registrados.
+                </p>
+                <div style="display: flex; gap: 20px; justify-content: center;">
+                    <button class="btn btn-next" onclick="iniciarAnalisis()">
+                        <i class="fas fa-play"></i> Iniciar Análisis de Equivalencia
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resultados Análisis (Tablas) -->
+        <div id="section-results" class="hidden form-container" style="max-width: 1200px;">
+            <div class="status-card">
+                <div class="status-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3><i class="fas fa-chart-pie status-icon ok"></i> Resultados del Análisis de Equivalencia</h3>
+                    <div
+                        style="background: rgba(40, 167, 69, 0.1); padding: 5px 15px; border-radius: 20px; border: 1px solid #28a745;">
+                        <span style="font-weight: bold; color: #28a745;">Plan Destino: <span
+                                id="display-clave-plan">---</span></span>
+                    </div>
+                </div>
+
+                <!-- Tabs Navigation -->
+                <div
+                    style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color);">
+                    <button class="tab-btn active" onclick="switchTab('aceptadas')">Aceptadas (>= 80%)</button>
+                    <button class="tab-btn" onclick="switchTab('pendientes')">Pendientes</button>
+                    <button class="tab-btn" onclick="switchTab('rechazadas')">Rechazadas (< 80%)</button>
+                            <button class="tab-btn" onclick="switchTab('no_registradas')" style="color: #6c757d;">No
+                                Registradas</button>
+                </div>
+
+                <!-- Tabla Aceptadas -->
+                <div id="tab-aceptadas" class="tab-content">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Clave Origen</th>
+                                <th>Asignatura Origen</th>
+                                <th>Calif.</th>
+                                <th>Clave Destino</th>
+                                <th>Equivalencia (Destino)</th>
+                                <th>%</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-aceptadas"></tbody>
+                    </table>
+                </div>
+
+                <!-- Tabla Pendientes -->
+                <div id="tab-pendientes" class="tab-content hidden">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Clave Origen</th>
+                                <th>Asignatura Origen</th>
+                                <th>Calif.</th>
+                                <th>Clave Destino</th>
+                                <th>Propuesta (Destino)</th>
+                                <th>% Actual</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-pendientes"></tbody>
+                    </table>
+                </div>
+
+                <!-- Tabla Rechazadas -->
+                <div id="tab-rechazadas" class="tab-content hidden">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Clave Origen</th>
+                                <th>Asignatura Origen</th>
+                                <th>Calif.</th>
+                                <th>Clave Destino</th>
+                                <th>Mejor Coincidencia</th>
+                                <th>%</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-rechazadas"></tbody>
+                    </table>
+                </div>
+
+                <!-- Tabla No Registradas -->
+                <div id="tab-no_registradas" class="tab-content hidden">
+                    <div
+                        style="background: rgba(108, 117, 125, 0.1); border: 1px solid #6c757d; padding: 15px; border-radius: 8px; margin-bottom: 15px; color: var(--sidebar-text);">
+                        <i class="fas fa-info-circle"></i> Estas asignaturas aparecen en el Historial del alumno pero
+                        <strong>no tienen temario registrado</strong> en la base de datos externa.
+                        <br>Debe cargar el PDF individual para procesarlas.
+                    </div>
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Clave Origen</th>
+                                <th>Asignatura Origen</th>
+                                <th>Calif.</th>
+                                <th>Estatus</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-no_registradas"></tbody>
+                    </table>
+                </div>
+
+                <!-- Input file oculto para carga individual -->
+                <input type="file" id="input-pdf-individual" accept=".pdf" style="display: none;">
+            </div>
+        </div>
+
+        <style>
+            .tab-btn {
+                background: none;
+                border: none;
+                padding: 10px 20px;
+                font-size: 1rem;
+                cursor: pointer;
+                color: var(--sidebar-text);
+                border-bottom: 3px solid transparent;
+                font-weight: 600;
+            }
+
+            .tab-btn.active {
+                color: #28a745;
+                border-bottom-color: #28a745;
+            }
+
+            .table-custom {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.95rem;
+            }
+
+            .table-custom th {
+                text-align: left;
+                padding: 12px;
+                background-color: var(--sidebar-hover-bg);
+                color: var(--main-text);
+                border-bottom: 2px solid var(--border-color);
+            }
+
+            .table-custom td {
+                padding: 12px;
+                border-bottom: 1px solid var(--border-color);
+                color: var(--sidebar-text);
+            }
+
+            .badge-score {
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-weight: bold;
+                color: white;
+            }
+
+            .bg-green {
+                background-color: #28a745;
+            }
+
+            .bg-yellow {
+                background-color: #f59e0b;
+            }
+
+            .bg-red {
+                background-color: #dc3545;
+            }
+
+            .action-btn-small {
+                padding: 4px 8px;
+                font-size: 0.8rem;
+                border-radius: 4px;
+                cursor: pointer;
+                border: 1px solid var(--border-color);
+                background: var(--sidebar-bg);
+                color: var(--main-text);
+                margin-right: 5px;
+            }
+
+            .action-btn-small:hover {
+                background: var(--sidebar-hover-bg);
+            }
+
+            /* Botones Grandes */
+            .action-btn-large {
+                padding: 8px 12px;
+                font-size: 1.1rem;
+                border-radius: 6px;
+                cursor: pointer;
+                border: 1px solid var(--border-color);
+                background: var(--sidebar-bg);
+                color: var(--main-text);
+                margin-right: 5px;
+                transition: all 0.2s;
+            }
+
+            .action-btn-large:hover {
+                background: var(--sidebar-hover-bg);
+                transform: scale(1.05);
+            }
+        </style>
+
+        <!-- MODAL DETALLE -->
+        <div id="modal-detalle" class="hidden"
+            style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; display: none; justify-content: center; align-items: center;">
+            <div
+                style="background: var(--sidebar-bg); width: 90%; max-width: 1000px; height: 80%; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
+
+                <!-- Modal Header -->
+                <div
+                    style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--main-bg);">
+                    <h3 style="margin: 0; color: var(--main-text);"><i class="fas fa-microscope"></i> Detalle de
+                        Comparación</h3>
+                    <button onclick="cerrarModal()"
+                        style="background: none; border: none; font-size: 1.5rem; color: var(--sidebar-text); cursor: pointer;">&times;</button>
+                </div>
+
+                <!-- Modal Body (Split View) -->
+                <!-- Modal Body (Dynamic Single Container) -->
+                <div id="modal-dynamic-body"
+                    style="flex: 1; padding: 20px; overflow: hidden; display: flex; flex-direction: column;">
+                    <div style="text-align: center; color: #a0aec0; margin-top: 50px;">
+                        <i class="fas fa-spinner fa-spin fa-3x"></i>
+                        <p style="margin-top: 20px;">Cargando análisis detallado...</p>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    style="padding: 15px 20px; border-top: 1px solid var(--border-color); background: var(--main-bg); text-align: right;">
+                    <button class="btn btn-cancel" onclick="cerrarModal()">Cerrar</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="wizard-actions" style="display: flex; justify-content: space-between; align-items: center;">
+        <!-- Botones Izquierda -->
+        <div>
+            <button class="btn btn-warning" onclick="reiniciarAnalisis()"
+                style="margin-right: 15px; background-color: #ffc107; color: #000; border: none;">
+                <i class="fas fa-redo"></i> Reiniciar Análisis
+            </button>
+            <a href="{{ url_for('equivalencias_bp.presidente_equivalencias') }}" class="btn btn-cancel">Cancelar
+                Proceso</a>
+        </div>
+
+        <!-- Botón Derecha (Finalizar) - Oculto por defecto -->
+        <button id="btn-finalizar-step3" class="btn btn-success action-btn-large hidden" onclick="finalizarPaso3()">
+            <i class="fas fa-check-circle"></i> Finalizar Paso 3 <span style="font-size: 0.9em; opacity: 0.9;">(Generar
+                Dictamen)</span>
+        </button>
+    </div>
+</div>
+
+<!-- MODAL MANUAL DE MAPEO -->
+<div id="modal-manual" class="hidden"
+    style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; display: none; justify-content: center; align-items: center;">
+    <div
+        style="background: var(--sidebar-bg); width: 95%; max-width: 1200px; height: 90%; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.5);">
+
+        <!-- Header -->
+        <div
+            style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--main-bg);">
+            <div>
+                <h3 style="margin: 0; color: var(--main-text);"><i class="fas fa-edit"></i> Edición Manual de
+                    Equivalencia</h3>
+                <p style="margin: 5px 0 0 0; color: var(--sidebar-text); font-size:0.9rem;">Asignación granular tema por
+                    tema</p>
+            </div>
+            <button onclick="cerrarModalManual()"
+                style="background: none; border: none; font-size: 1.5rem; color: var(--sidebar-text); cursor: pointer;">&times;</button>
+        </div>
+
+        <!-- Body -->
+        <div id="manual-body" style="flex: 1; padding: 20px; overflow-y: auto;">
+
+            <!-- Paso 1: Selección de Materia Destino -->
+            <div id="manual-step-1" class="form-container" style="max-width: 800px;">
+                <div class="status-card">
+                    <h4 style="color: var(--main-text); margin-bottom: 20px;">1. Seleccionar Asignatura Destino</h4>
+                    La materia actual es: <strong id="manual-origen-nombre"
+                        style="color: var(--accent-color);">---</strong>
+                    </p>
+
+                    <!-- SECCIÓN DE FUSIÓN (NUEVA) -->
+                    <div
+                        style="background: rgba(40, 167, 69, 0.1); padding: 15px; border-radius: 8px; border: 1px dashed #28a745; margin-bottom: 20px;">
+                        <label class="form-label" style="color: #28a745; font-weight: bold;">
+                            <i class="fas fa-plus-circle"></i> Fusionar con otras asignaturas (Opcional)
+                        </label>
+                        <p style="font-size: 0.85rem; color: var(--sidebar-text); margin-bottom: 10px;">
+                            Si esta materia se complementa con otras para cubrir el temario destino, agrégalas aquí.
+                        </p>
+                        <div style="display: flex; gap: 10px;">
+                            <select id="manual-select-extra-origin" class="form-control"
+                                style="height: 40px; font-size: 0.9rem;">
+                                <option value="">-- Buscar otra asignatura origen --</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="agregarMateriaExtra()"
+                                style="background: #28a745; border: none; height: 40px; padding: 0 15px;">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+
+                        <!-- Lista de materias extra agregadas -->
+                        <div id="manual-extra-origin-list"
+                            style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
+                            <!-- Chips se inyectan aquí -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Buscar Asignatura en Plan Destino:</label>
+                        <select id="manual-select-destino" class="form-control" style="height: 50px;">
+                            <option value="">-- Seleccione una asignatura --</option>
+                            <!-- Options will be populated via JS -->
+                        </select>
+                    </div>
+
+                    <div style="margin-top: 20px; text-align: right;">
+                        <button class="btn btn-next" onclick="manualCargarTemarios()">Continuar al Mapeo <i
+                                class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paso 2: Mapeo (Hidden) -->
+            <div id="manual-step-2" class="hidden" style="display: flex; gap: 20px; height: 100%;">
+
+                <!-- Columna Origen -->
+                <div
+                    style="flex: 1; display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;">
+                    <div
+                        style="padding: 10px; background: var(--sidebar-hover-bg); font-weight: bold; color: var(--main-text); border-bottom: 1px solid var(--border-color);">
+                        Temario Origen
+                    </div>
+                    <div id="manual-container-origen"
+                        style="flex: 1; overflow-y: auto; padding: 10px; background: var(--sidebar-bg);">
+                        <!-- Items generados por JS -->
+                    </div>
+                </div>
+
+                <!-- Columna Destino (Mapeo) -->
+                <div
+                    style="flex: 1; display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;">
+                    <div
+                        style="padding: 10px; background: var(--sidebar-hover-bg); font-weight: bold; color: var(--main-text); border-bottom: 1px solid var(--border-color);">
+                        Asignación a Destino
+                    </div>
+                    <div id="manual-container-destino"
+                        style="flex: 1; overflow-y: auto; padding: 10px; background: var(--sidebar-bg);">
+                        <!-- Selects generados por JS -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div id="manual-footer" class="hidden"
+            style="padding: 15px 20px; border-top: 1px solid var(--border-color); background: var(--main-bg); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <span style="color: var(--sidebar-text);">Total Asignado:</span>
+                <strong id="manual-total-percent" style="font-size: 1.5rem; margin-left: 10px;">0%</strong>
+            </div>
+            <button class="btn btn-next" onclick="guardarMapeoManual()">Guardar Cambios</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const EQ_ID = "{{ proceso.EquivalenciaID }}";
+    let PLAN_ID_DETECTADO = null;
+    let RESULTADOS_CACHE = []; // Para usar en el modal
+
+    document.addEventListener('DOMContentLoaded', function () {
+        verificarEstadoInicial();
+        setupUpload();
+    });
+
+    function verificarEstadoInicial() {
+        document.getElementById('loading-check').classList.remove('hidden'); // Ensure loading is shown
+        fetch('/api/equivalencia/paso3/check-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ equivalencia_id: EQ_ID })
+        })
+            .then(r => r.json())
+            .then(res => {
+                document.getElementById('loading-check').classList.add('hidden');
+                if (!res.success) return Swal.fire('Error', res.error, 'error');
+
+                const d = res.data;
+                PLAN_ID_DETECTADO = d.PlanID;
+
+                // Lógica de visualización
+                if (!d.InstitucionExiste || !d.PlanExiste) {
+                    mostrarFormularioCompletar(d);
+                } else if (!d.AsignaturasCargadas || !d.TemariosCargados) {
+                    // SI FALTA INFO -> MOSTRAR CARGA ZIP
+                    document.getElementById('section-upload-zip').classList.remove('hidden');
+                } else {
+                    // Check Analysis Status (NEW LOGIC INTEGRATED HERE)
+                    if (d.AnalisisRealizado) {
+                        console.log("Análisis previo detectado. Cargando resultados...");
+                        cargarResultadosGuardados();
+                    } else {
+                        document.getElementById('section-ready').classList.remove('hidden');
+                    }
+                }
+            });
+    }
+
+    function cargarResultadosGuardados() {
+        Swal.fire({ title: 'Cargando Resultados...', didOpen: () => Swal.showLoading() });
+
+        fetch('/api/equivalencia/paso3/get-results', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ equivalencia_id: EQ_ID })
+        })
+            .then(r => r.text())
+            .then(text => {
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    console.error("JSON PARSE ERROR. Raw text:", text);
+                    throw new Error("Respuesta inválida del servidor: " + text.substring(0, 100));
+                }
+            })
+            .then(res => {
+                Swal.close();
+                if (res.success) {
+                    // Ocultar otras secciones (Safety Checks added)
+                    const elUpload = document.getElementById('section-upload-zip');
+                    if (elUpload) elUpload.classList.add('hidden');
+
+                    const elReady = document.getElementById('section-ready');
+                    if (elReady) elReady.classList.add('hidden');
+
+                    const elMissing = document.getElementById('section-missing-data');
+                    if (elMissing) elMissing.classList.add('hidden');
+
+                    // Mostrar Resultados
+                    const elResults = document.getElementById('section-results');
+                    if (elResults) elResults.classList.remove('hidden');
+
+                    const elClave = document.getElementById('display-clave-plan');
+                    if (elClave) elClave.textContent = res.ClavePlanSolicitado || 'Desconocido';
+
+                    RESULTADOS_CACHE = res.resultados;
+                    renderResultados(res.resultados);
+                } else {
+                    Swal.fire('Error', 'Servidor reporta error: ' + res.error, 'error');
+                }
+            })
+            .catch(err => {
+                Swal.close();
+                console.error(err);
+                Swal.fire('Error', 'Fallo técnico: ' + err.message, 'error');
+            });
+    }
+
+    function mostrarFormularioCompletar(data) {
+        document.getElementById('section-missing-data').classList.remove('hidden');
+        document.getElementById('display-institucion').textContent = data.NombreInstitucion || 'Desconocida';
+        if (data.InstitucionExiste) {
+            document.getElementById('group-cct').style.display = 'none';
+        }
+        document.getElementById('input-nombre-plan').value = data.NombreCarreraPre || '';
+        document.getElementById('input-clave-plan').value = data.ClavePlanPre || '';
+    }
+
+    // --- LÓGICA DE UPLOAD ---
+    function setupUpload() {
+        const dropZone = document.getElementById('drop-zone-zip');
+        const input = document.getElementById('input-zip');
+
+        dropZone.onclick = () => input.click();
+
+        input.onchange = () => {
+            if (input.files.length) subirZip(input.files[0]);
+        };
+
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.backgroundColor = 'var(--sidebar-hover-bg)'; };
+        dropZone.ondragleave = (e) => { e.preventDefault(); dropZone.style.backgroundColor = ''; };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.style.backgroundColor = '';
+            if (e.dataTransfer.files.length) subirZip(e.dataTransfer.files[0]);
+        };
+    }
+
+    let TEMARIOS_ENCONTRADOS = [];
+
+    function subirZip(file) {
+        if (!PLAN_ID_DETECTADO) return Swal.fire('Error', 'No se ha identificado el Plan ID. Recargue la página.', 'error');
+
+        const formData = new FormData();
+        formData.append('archivo_zip', file);
+        // formData.append('plan_id', PLAN_ID_DETECTADO); // Ya no se usa para analisis
+
+        // UI Progreso
+        document.getElementById('drop-zone-zip').classList.add('hidden');
+        document.getElementById('progress-container').classList.remove('hidden');
+
+        // Simular progreso visual
+        let percent = 0;
+        const interval = setInterval(() => {
+            if (percent < 90) {
+                percent += 5;
+                updateProgress(percent);
+            }
+        }, 500);
+
+        fetch('/api/equivalencia/paso3/upload-zip', {
+            method: 'POST',
+            body: formData
+        })
+            .then(r => r.json())
+            .then(res => {
+                clearInterval(interval);
+                updateProgress(100);
+
+                if (res.success) {
+                    TEMARIOS_ENCONTRADOS = res.data; // Guardar en memoria
+
+                    // Mostrar Modal de Confirmación
+                    mostrarConfirmacionAnalisis(res.report, res.data);
+
+                } else {
+                    Swal.fire('Error', res.error || 'Error al procesar el ZIP', 'error');
+                    // Reset UI
+                    document.getElementById('drop-zone-zip').classList.remove('hidden');
+                    document.getElementById('progress-container').classList.add('hidden');
+                }
+            })
+            .catch(err => {
+                clearInterval(interval);
+                Swal.fire('Error de Conexión', String(err), 'error');
+                // Reset UI
+                document.getElementById('drop-zone-zip').classList.remove('hidden');
+                document.getElementById('progress-container').classList.add('hidden');
+            });
+    }
+
+    function mostrarConfirmacionAnalisis(report, data) {
+        // Generar resumen HTML
+        const numFound = report.found.length;
+        const numWarn = report.warnings.length;
+        const numErr = report.error.length;
+
+        // Tabla de vista previa (Top 5 o scrollable)
+        let rows = data.map((d, i) => `
+            <tr>
+                <td style="font-size:0.85rem;">${i + 1}</td>
+                <td style="font-size:0.85rem; font-weight:bold;">${d.clave || '--'}</td>
+                <td style="font-size:0.85rem;">${d.nombre}</td>
+                <td style="font-size:0.85rem;">${d.temas.length} temas</td>
+            </tr>
+        `).join('');
+
+        const tableHtml = `
+            <div style="max-height: 200px; overflow-y: auto; margin-top:15px; border:1px solid #ddd;">
+                <table style="width:100%; border-collapse:collapse;">
+                    <thead style="background:#f8f9fa; color:#333;">
+                        <tr>
+                            <th style="padding:5px; text-align:left;">#</th>
+                            <th style="padding:5px; text-align:left;">Clave</th>
+                            <th style="padding:5px; text-align:left;">Nombre Detectado</th>
+                            <th style="padding:5px; text-align:left;">Info</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+            <p style="font-size:0.85rem; color:#666; margin-top:5px;">* Revise que los nombres y claves sean correctos.</p>
+        `;
+
+        let summaryHeader = "";
+        if (numWarn > 0) summaryHeader += `<div style='color:#f59e0b; font-weight:bold; margin-bottom:5px;'>⚠️ ${numWarn} Advertencias</div>`;
+        if (numErr > 0) summaryHeader += `<div style='color:#dc3545; font-weight:bold; margin-bottom:5px;'>❌ ${numErr} Errores de Lectura</div>`;
+
+        Swal.fire({
+            title: `Análisis Finalizado: ${numFound} Asignaturas`,
+            html: `
+                <div style="text-align:left;">
+                    ${summaryHeader}
+                    <p>Se han extraído los siguientes temarios. ¿Desea guardarlos en la base de datos?</p>
+                    ${tableHtml}
+                </div>
+            `,
+            icon: numErr > 0 ? 'warning' : 'info',
+            width: '800px',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, Confirmar y Guardar',
+            cancelButtonText: 'Cancelar / Revisar PDF',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                guardarTemariosConfirmados();
+            } else {
+                // Si cancela, reseteamos UI para que pueda subir otro zip o corregir
+                document.getElementById('drop-zone-zip').classList.remove('hidden');
+                document.getElementById('progress-container').classList.add('hidden');
+            }
+        });
+    }
+
+    function guardarTemariosConfirmados() {
+        Swal.fire({ title: 'Guardando en Base de Datos...', didOpen: () => Swal.showLoading() });
+
+        fetch('/api/equivalencia/paso3/confirmar-temarios', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                plan_id: PLAN_ID_DETECTADO,
+                asignaturas: TEMARIOS_ENCONTRADOS
+            })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    Swal.fire('¡Guardado!', `${res.inserted} asignaturas registradas correctamente.`, 'success')
+                        .then(() => {
+                            location.reload();
+                        });
+                } else {
+                    Swal.fire('Error', res.error, 'error');
+                }
+            })
+            .catch(err => Swal.fire('Error', 'Fallo de red: ' + String(err), 'error'));
+    }
+
+    function updateProgress(p) {
+        document.getElementById('progress-bar').style.width = p + '%';
+        document.getElementById('progress-text').innerText = p + '%';
+    }
+
+    // (Eliminada funcion generarReporteHTML antigua ya que ahora usamos mostrarConfirmacionAnalisis)
+
+
+    function confirmarYGuardar() {
+        const cct = document.getElementById('input-cct').value;
+        const clave = document.getElementById('input-clave-plan').value;
+        const nombre = document.getElementById('input-nombre-plan').value;
+
+        // Validaciones
+        const groupCctVisible = document.getElementById('group-cct').style.display !== 'none';
+        if (groupCctVisible && !cct) return Swal.fire('Falta información', 'El CCT es obligatorio', 'warning');
+        if (!nombre) return Swal.fire('Falta información', 'El Nombre del Plan es obligatorio', 'warning');
+
+        // Modal de Confirmación
+        Swal.fire({
+            title: '¿Confirmar registro?',
+            html: `
+                <div style="text-align: left; font-size: 1rem; color: #555;">
+                    <p>Se guardará la siguiente información en la Base de Datos:</p>
+                    <ul style="margin-top: 10px; margin-bottom: 20px;">
+                        ${groupCctVisible ? `<li><strong>CCT:</strong> ${cct}</li>` : ''}
+                        <li><strong>Clave Plan:</strong> ${clave}</li>
+                        <li><strong>Plan:</strong> ${nombre}</li>
+                    </ul>
+                    <p style="font-size: 0.9rem;"><strong>Nota:</strong> Esta acción vinculará estos datos a la universidad seleccionada.</p>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, Registrar Datos',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#d33'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                enviarRegistro(cct, clave, nombre);
+            }
+        });
+    }
+
+    function enviarRegistro(cct, clave, nombre) {
+        Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
+
+        fetch('/api/equivalencia/paso3/registrar-plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                equivalencia_id: EQ_ID,
+                cct: cct,
+                clave_plan: clave,
+                nombre_plan: nombre
+            })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    Swal.fire('¡Registrado!', 'La información se ha guardado correctamente.', 'success')
+                        .then(() => {
+                            location.reload();
+                        });
+                } else {
+                    Swal.fire('Error', res.error, 'error');
+                }
+            });
+    }
+
+    function iniciarAnalisis() {
+        Swal.fire({ title: 'Analizando Equivalencias...', html: 'Comparando temarios con Inteligencia Artificial.<br>Esto puede tardar unos segundos.', didOpen: () => Swal.showLoading() });
+
+        fetch('/api/equivalencia/paso3/analisis', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ equivalencia_id: EQ_ID })
+        })
+            .then(r => r.json())
+            .then(res => {
+                Swal.close();
+                if (res.success) {
+                    // Ocultar previo, mostrar resultados
+                    document.getElementById('section-ready').classList.add('hidden');
+                    document.getElementById('section-results').classList.remove('hidden');
+
+                    // Mostrar Clave en el Header
+                    const elClave = document.getElementById('display-clave-plan');
+                    if (elClave) elClave.textContent = res.ClavePlanSolicitado || 'Desconocido';
+
+                    RESULTADOS_CACHE = res.resultados;
+                    renderResultados(res.resultados);
+
+                    Swal.fire({
+                        title: 'Análisis Completado',
+                        text: res.message,
+                        icon: 'success',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                } else {
+                    Swal.fire('Error', res.error, 'error');
+                }
+            })
+            .catch(err => Swal.fire('Error', 'Fallo de red: ' + err, 'error'));
+    }
+
+    function renderResultados(resultados) {
+        const tbAceptadas = document.getElementById('tbody-aceptadas');
+        const tbPendientes = document.getElementById('tbody-pendientes');
+        const tbRechazadas = document.getElementById('tbody-rechazadas');
+        const tbNoRegistradas = document.getElementById('tbody-no_registradas');
+
+        tbAceptadas.innerHTML = '';
+        tbPendientes.innerHTML = '';
+        tbRechazadas.innerHTML = '';
+        tbNoRegistradas.innerHTML = '';
+
+        resultados.forEach((item, index) => {
+            const score = item.Porcentaje;
+            const scoreGrupal = item.ScoreGrupal; // Nuevo campo
+            const scoreParaColor = scoreGrupal || score; // Usar el grupal para el color del semáforo
+
+            const row = document.createElement('tr');
+            row.style.color = "var(--main-text)";
+
+            // Si es No_Registrada, visualización especial
+            if (item.Estatus === 'No_Registrada') {
+                const acciones = `
+                    <button class="action-btn-large" onclick="subirPDFIndividual(${item.MateriaID}, '${item.NombreMateria}', '${item.ClaveMateria}')" title="Subir PDF Individual" style="color: #007bff;"><i class="fas fa-file-upload"></i></button>
+                    <button class="action-btn-large" onclick="moverEstatus(${item.MateriaID}, 'Pendiente')" title="Mover a Pendiente Manualmente" style="color: #f59e0b;"><i class="fas fa-exclamation-triangle"></i></button>
+                `;
+
+                row.innerHTML = `
+                    <td>${item.ClaveMateria}</td>
+                    <td>${item.NombreMateria}</td>
+                    <td>${item.Calificacion}</td>
+                    <td><span class="badge-score bg-gray" style="background:#6c757d;">No Data</span></td>
+                    <td>${acciones}</td>
+                `;
+                tbNoRegistradas.appendChild(row);
+                return;
+            }
+
+            // 1. Decidir qué mostrar en el BADGE (Prioridad: Grupal > Individual)
+            const valorPrincipal = scoreGrupal || score;
+
+            // 2. Colores del Badge
+            let badgeClass = 'bg-red';
+            if (valorPrincipal >= 80) badgeClass = 'bg-green';
+            else if (valorPrincipal >= 60) badgeClass = 'bg-yellow';
+
+            // 3. Construir HTML del Score
+            let displayScore = `<span class="badge-score ${badgeClass}">${valorPrincipal}%</span>`;
+
+            // 4. Botones de Acción según Estatus
+            let acciones = '';
+
+            if (item.Estatus === 'Pendiente') {
+                // ... (código existente) ...
+                acciones = `
+                    <div style="display: flex; gap: 5px; justify-content: center;">
+                        <button class="action-btn-large" onclick="verDetalle(${index})" title="Ver Comparación"><i class="fas fa-eye"></i></button>
+                        <button class="action-btn-large" onclick="editarEquivalencia(${item.MateriaID})" title="Editar Manual"><i class="fas fa-edit"></i></button>
+                        <button class="action-btn-large" onclick="moverEstatus(${item.MateriaID}, 'Aceptado')" title="Aceptar"><i class="fas fa-check" style="color:green;"></i></button>
+                        <button class="action-btn-large" onclick="moverEstatus(${item.MateriaID}, 'Rechazado')" title="Rechazar"><i class="fas fa-times" style="color:red;"></i></button>
+                    </div>
+                `;
+            } else if (item.Estatus === 'Fusionada') {
+                // FUSIONADA: Mostrar Score GRUPAL (el usuario lo pidió) y botones estándar
+                acciones = `
+                     <div style="display: flex; gap: 5px; justify-content: center;">
+                         <button class="action-btn-large" onclick="verDetalle(${index})" title="Ver Comparación"><i class="fas fa-eye"></i></button>
+                         <button class="action-btn-large" onclick="moverEstatus(${item.MateriaID}, 'Pendiente')" title="Mover a Pendiente/Revisión"><i class="fas fa-clock" style="color:orange;"></i></button>
+                     </div>
+                 `;
+
+                // Mostrar badge con Score Grupal (o individual si se prefiere, pero el usuario pidió 1.4%)
+                // item.ScoreGrupal ya viene inyectado por el backend
+                let finalP = item.ScoreGrupal || item.Porcentaje;
+
+                let bColor = 'bg-gray';
+                if (finalP >= 80) bColor = 'bg-green';
+                else if (finalP >= 60) bColor = 'bg-yellow';
+                else if (finalP > 0) bColor = 'bg-red'; // Si es muy bajo
+
+                displayScore = `<span class="badge-score ${bColor}" title="Materia Fusionada">${finalP}%</span>`;
+
+            } else {
+                // En Aceptadas o Rechazadas ...
+                acciones = `
+                    <div style="display: flex; gap: 5px; justify-content: center;">
+                        <button class="action-btn-large" onclick="verDetalle(${index})" title="Ver Comparación"><i class="fas fa-eye"></i></button>
+                        <button class="action-btn-large" onclick="moverEstatus(${item.MateriaID}, 'Pendiente')" title="Mover a Pendiente/Revisión"><i class="fas fa-clock" style="color:orange;"></i></button>
+                    </div>
+                `;
+            }
+
+            row.innerHTML = `
+                <td>${item.ClaveMateria}</td>
+                <td>${item.NombreMateria}</td>
+                <td>${item.Calificacion}</td>
+                <td><span style="font-weight:bold; color: var(--main-text);">${item.PropuestaClave || '--'}</span></td>
+                <td>${item.Propuesta || '<span style="color:#aaa">Sin coincidencia</span>'}</td>
+                <td>${displayScore}</td>
+                <td>${acciones}</td>
+            `;
+
+            // Si está fusionada, la mostramos en "Rechazadas" (o una lista alterna si hubiera)
+            // UPDATE: Si es Fusionada pero tiene >= 80%, el usuario la considera "Aceptada".
+
+            // Determinar Score Final para clasificación
+            let scoreParaClasificar = item.Porcentaje;
+            if (item.Estatus === 'Fusionada' && item.ScoreGrupal) {
+                scoreParaClasificar = item.ScoreGrupal;
+            }
+
+            if (item.Estatus === 'Aceptado') {
+                tbAceptadas.appendChild(row);
+            } else if (item.Estatus === 'Fusionada' && scoreParaClasificar >= 80) {
+                // Fusión exitosa -> Aceptadas
+                tbAceptadas.appendChild(row);
+            } else if (item.Estatus === 'Pendiente') {
+                tbPendientes.appendChild(row);
+            } else {
+                tbRechazadas.appendChild(row); // Incluye Rechazado, Fusionada (<80%), No_Registrada
+            }
+        });
+
+        // Mostrar botón de finalizar en el footer
+        const btnFin = document.getElementById('btn-finalizar-step3');
+        if (btnFin) btnFin.classList.remove('hidden');
+    }
+
+    // === LÓGICA DE SUBIDA INDIVIDUAL ===
+    let TEMP_MATERIA_ID = null;
+    let TEMP_MATERIA_NOMBRE = null;
+    let TEMP_MATERIA_CLAVE = null;
+
+    function subirPDFIndividual(materiaID, nombre, clave) {
+        TEMP_MATERIA_ID = materiaID;
+        TEMP_MATERIA_NOMBRE = nombre;
+        TEMP_MATERIA_CLAVE = clave;
+        document.getElementById('input-pdf-individual').click();
+    }
+
+    // Listener para el input file 
+    document.addEventListener('DOMContentLoaded', function () {
+        const inputPdf = document.getElementById('input-pdf-individual');
+        if (inputPdf) {
+            inputPdf.addEventListener('change', function (e) {
+                if (this.files && this.files[0]) {
+                    procesarPDFIndividual(this.files[0]);
+                    this.value = '';
+                }
+            });
+        }
+    });
+
+    function procesarPDFIndividual(file) {
+        const formData = new FormData();
+        formData.append('archivo_pdf', file);
+
+        Swal.fire({ title: 'Analizando PDF...', text: 'Verificando correspondencia...', didOpen: () => Swal.showLoading() });
+
+        fetch('/api/equivalencia/paso3/preview-pdf', {
+            method: 'POST',
+            body: formData
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const data = res.data;
+
+                    // Confirmación con datos extraídos
+                    Swal.fire({
+                        title: 'Confirmar Asignatura',
+                        html: `
+                        <div style="text-align:left; font-size:0.95rem;">
+                            <p>Hemos extraído la siguiente información del PDF:</p>
+                            <ul style="margin-bottom:15px;">
+                                <li><strong>Nombre:</strong> ${data.NombreDetectado}</li>
+                                <li><strong>Clave:</strong> ${data.ClaveDetectada}</li>
+                                <li><strong>Temas:</strong> ${data.TemasEncontrados}</li>
+                            </ul>
+                            <div style="background:var(--sidebar-hover-bg); padding:10px; border-radius:5px; border-left:4px solid #007bff;">
+                                <strong>Esperado:</strong><br>
+                                ${TEMP_MATERIA_NOMBRE} (${TEMP_MATERIA_CLAVE})
+                            </div>
+                            <p style="margin-top:10px;">¿Desea asignar este temario a la materia?</p>
+                        </div>
+                    `,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Sí, Guardar y Procesar'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            guardarPDFIndividual(data.filename_temp, data.NombreDetectado, data.ClaveDetectada);
+                        }
+                    });
+
+                } else {
+                    Swal.fire('Error', res.error, 'error');
+                }
+            });
+    }
+
+    function guardarPDFIndividual(filenameTemp, nombreFinal, claveFinal) {
+        Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
+
+        fetch('/api/equivalencia/paso3/guardar-pdf-individual', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                plan_id: PLAN_ID_DETECTADO,
+                filename_temp: filenameTemp,
+                nombre_final: nombreFinal,
+                clave_final: claveFinal
+            })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    Swal.fire('Éxito', 'Temario registrado correctamente', 'success').then(() => {
+                        iniciarAnalisis();
+                    });
+                } else {
+                    Swal.fire('Error', res.error, 'error');
+                }
+            });
+    }
+
+    function verDetalle(index) {
+        const data = RESULTADOS_CACHE[index];
+        if (!data) return;
+
+        // Note: Headers are now injected dynamically below to avoid ID mismatch issues.
+        let destTitle = data.Propuesta || "Sin Coincidencia";
+        if (data.PropuestaClave) destTitle += ` (${data.PropuestaClave})`;
+
+        // 1. Calculate Stats
+        let detalles = data.Detalles || [];
+        let totalTemas = detalles.length;
+        let sumScores = detalles.reduce((acc, curr) => acc + curr.score, 0);
+        let validos = detalles.filter(d => d.score > 0).length;
+        let perfectos = detalles.filter(d => d.score >= 80).length;
+
+        // 2. Build Left Column (Table)
+        let htmlRows = '';
+        detalles.forEach((d, i) => {
+            let color = 'red';
+            if (d.score >= 80) color = 'green';
+            else if (d.score >= 50) color = '#d69e2e';
+
+            htmlRows += `
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 6px; font-weight: bold; color: var(--sidebar-text);">${i + 1}</td>
+                    <td style="padding: 6px; color: var(--main-text);">${d.src}</td>
+                    <td style="padding: 6px; color: var(--main-text);">${d.tgt}</td>
+                    <td style="padding: 6px; font-weight: bold; color: ${color};">${d.score}%</td>
+                </tr>
+            `;
+        });
+
+        const leftColHtml = `
+            <div style="background: var(--sidebar-bg); border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color); height: 100%; display: flex; flex-direction: column;">
+                <div style="padding: 15px; background: var(--sidebar-bg); border-bottom: 1px solid var(--border-color);">
+                    <span style="font-size: 0.85rem; color: var(--sidebar-text); display: block; margin-bottom: 2px;">Origen (Estudiante)</span>
+                    <strong style="font-size: 1.1rem; color: var(--main-text);">${data.NombreMateria} (${data.ClaveMateria})</strong>
+                </div>
+                <div style="padding: 10px; background: var(--main-bg); border-bottom: 1px solid var(--border-color); font-weight: bold; color: var(--sidebar-text); font-size: 0.9em;">
+                    Tabla de Comparación Detallada
+                </div>
+                <div style="overflow-x: auto; flex-grow: 1; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85em;">
+                        <thead style="position: sticky; top: 0; background: var(--main-bg); z-index: 10; box-shadow: 0 1px 2px rgba(0,0,0,0.05); color: var(--main-text);">
+                            <tr>
+                                <th style="padding: 8px;">#</th>
+                                <th style="padding: 8px;">Tema (Origen)</th>
+                                <th style="padding: 8px;">Mejor Coincidencia (Destino)</th>
+                                <th style="padding: 8px;">Similitud</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${htmlRows || '<tr><td colspan="4" style="text-align:center; padding:20px; color: var(--sidebar-text);">No hay detalles disponibles</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+
+        // 3. Build Right Column (Stats)
+        // CORRECCIÓN: Si es fusión, usar el ScoreGrupal como la calificación REAL del grupo.
+        let finalScore = data.Porcentaje;
+        let esFusion = false;
+
+        if (data.ScoreGrupal && parseFloat(data.ScoreGrupal) > 0) {
+            finalScore = data.ScoreGrupal;
+            esFusion = true;
+        }
+
+        let desgloseHtml = '';
+        if (esFusion) {
+            // Si es combinado, explicamos que la calificación es la del GRUPO
+            desgloseHtml = `
+                <div style="background: var(--sidebar-hover-bg); padding: 10px; border-radius: 6px; margin-bottom: 10px;">
+                    <strong style="color: var(--main-text);">Calificación Grupal</strong>
+                    <p style="font-size: 0.9em; margin: 5px 0 0 0; color: var(--sidebar-text);">
+                        Esta materia es parte de una fusión.<br>
+                        La calificación válida es la del <b>Grupo Completo</b> (${finalScore}%).
+                    </p>
+                </div>
+            `;
+        } else {
+            // Si es normal, mostramos la fórmula
+            desgloseHtml = `
+                <div style="background: var(--main-bg); color: var(--sidebar-active-text); padding: 12px; border-radius: 6px; border: 1px dashed var(--border-color); text-align: center;">
+                    <strong style="display: block; font-size: 0.9em; margin-bottom: 4px; color: var(--main-text);">Fórmula Aplicada</strong>
+                    <em style="font-family: serif; font-size: 1.1em; color: var(--main-text);">Promedio = ( Σ Similitudes ) / Total Temas</em>
+                </div>
+                <div style="font-size: 0.95em; margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--border-color);">
+                        <span style="color: var(--sidebar-text);">Total Temas Origen</span>
+                        <strong style="color: var(--main-text);">${totalTemas}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--border-color);">
+                        <span style="color: var(--sidebar-text);">Suma de Similitudes</span>
+                        <strong style="color: var(--main-text);">${sumScores}</strong>
+                    </div>
+                </div>
+            `;
+        }
+
+        const rightColHtml = `
+            <div style="background: var(--sidebar-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                     <span style="font-size: 0.85rem; color: var(--sidebar-text); display: block; margin-bottom: 2px;">Destino (Instituto)</span>
+                     <strong style="font-size: 1.1rem; color: var(--accent-color); display: block; margin-bottom: 10px;">${destTitle}</strong>
+                     <h4 style="margin: 0; color: var(--main-text); margin-top: 15px;">Desglose del Cálculo</h4>
+                </div>
+                
+                ${desgloseHtml}
+
+                <div style="background: var(--main-bg); padding: 15px; border-radius: 8px; text-align: center; margin-top: 10px;">
+                    <span style="display: block; font-size: 0.8em; color: var(--sidebar-text); text-transform: uppercase; letter-spacing: 0.5px;">Calificación Final</span>
+                    <span style="font-size: 2em; font-weight: 800; line-height: 1; color: ${finalScore >= 80 ? 'green' : (finalScore >= 50 ? '#d69e2e' : 'red')}">
+                        ${finalScore}%
+                    </span>
+
+                </div>
+            </div>
+        `;
+
+        // 4. Inject Grid
+        const container = document.getElementById('modal-dynamic-body');
+        if (container) {
+            container.style.display = 'grid';
+            container.style.gridTemplateColumns = '2fr 1fr';
+            container.style.gap = '20px';
+            container.innerHTML = leftColHtml + rightColHtml;
+        }
+
+        document.getElementById('modal-detalle').style.display = 'flex';
+    }
+
+    function cerrarModal() {
+        document.getElementById('modal-detalle').style.display = 'none';
+    }
+
+    function switchTab(tabName) {
+        // Hide all contents
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+        // Deactivate all buttons
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        // Activate current button
+        const buttons = document.querySelectorAll('.tab-btn');
+        if (tabName === 'aceptadas') buttons[0].classList.add('active');
+        if (tabName === 'pendientes') buttons[1].classList.add('active');
+        if (tabName === 'rechazadas') buttons[2].classList.add('active');
+        if (tabName === 'no_registradas') buttons[3].classList.add('active');
+    }
+
+    // ==========================================
+    // === LÓGICA DE REINICIO DE ANÁLISIS ===
+    // ==========================================
+    function reiniciarAnalisis() {
+        Swal.fire({
+            title: '¿Reiniciar Análisis Automático?',
+            text: "Esto borrará cualquier cambio manual guardado y volverá a calcular las equivalencias basándose en los temarios originales.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ffc107',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Sí, reiniciar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Reutilizamos la función de inicio que llama al endpoint /analisis
+                iniciarAnalisis();
+            }
+        });
+    }
+
+    function moverEstatus(materiaId, nuevoEstatus) {
+        // 1. Obtener Datos
+        const item = RESULTADOS_CACHE.find(x => x.MateriaID == materiaId);
+        if (!item) return;
+
+        // 2. Determinar Score Efectivo (Individual o Grupal)
+        let finalScore = item.Porcentaje;
+        let isFusion = false;
+
+        if ((item.Estatus === 'Fusionada' || item.ScoreGrupal) && parseFloat(item.ScoreGrupal || 0) > 0) {
+            finalScore = parseFloat(item.ScoreGrupal);
+            isFusion = true;
+        }
+
+        // 3. VALIDACIONES DE NEGOCIO (Solo si venimos de PENDIENTE o queremos forzar reglas)
+        // Regla: Aceptado >= 80%, Rechazado < 80%
+        // Nota: Si ya está en Aceptado y lo queremos regresar a Pendiente, no hay bloqueo.
+        // El bloqueo es al ENTRAR a Aceptado/Rechazado.
+
+        if (nuevoEstatus === 'Aceptado') {
+            if (finalScore < 80) {
+                Swal.fire({
+                    title: 'Acción No Permitida',
+                    html: `La calificación (${finalScore}%) es <strong>menor al 80% requerido</strong> para ser Aceptada.`,
+                    icon: 'error'
+                });
+                return;
+            }
+        } else if (nuevoEstatus === 'Rechazado') {
+            if (finalScore >= 80) {
+                Swal.fire({
+                    title: 'Acción No Permitida',
+                    html: `La calificación (${finalScore}%) es <strong>aprobatoria (>=80%)</strong>. No se puede rechazar automáticamente.<br>Muevela a Pendiente si deseas revisarla.`,
+                    icon: 'error'
+                });
+                return;
+            }
+        }
+
+        // 4. Confirmación
+        let warningFusion = "";
+        if (isFusion) {
+            warningFusion = `
+                <div style="background: #fff3cd; color: #856404; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                    <strong>⚠️ Atención: Fusión Detectada</strong><br>
+                    Esta acción cambiará el estatus de <strong>TODAS</strong> las materias en el grupo fusionado.
+                </div>
+            `;
+        }
+
+        Swal.fire({
+            title: `¿Mover a ${nuevoEstatus}?`,
+            html: `Se cambiará el estatus de la asignatura.${warningFusion}`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, mover',
+            confirmButtonColor: nuevoEstatus === 'Aceptado' ? '#28a745' : (nuevoEstatus === 'Rechazado' ? '#dc3545' : '#ffc107'),
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // 5. LLAMADA AL BACKEND
+                Swal.fire({ title: 'Actualizando...', didOpen: () => Swal.showLoading() });
+
+                fetch('/api/equivalencia/paso3/cambiar-estatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ materia_id: materiaId, nuevo_estatus: nuevoEstatus })
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Estatus Actualizado',
+                                timer: 1500,
+                                showConfirmButton: false
+                            }).then(() => {
+                                // Recargar solo si es necesario, o mover visualmente
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', res.error, 'error');
+                        }
+                    })
+                    .catch(err => Swal.fire('Error', 'Fallo de red', 'error'));
+            }
+        });
+    }
+
+    // ==========================================
+    // === LÓGICA DE REVISIÓN MANUAL GRANULAR ===
+    // ==========================================
+
+    // ==========================================
+    // === LÓGICA DE REVISIÓN MANUAL GRANULAR ===
+    // ==========================================
+
+    let MANUAL_MATERIA_ACTUAL = null;
+    let MANUAL_EXTRA_SUBJECTS = []; // Lista de objetos Materia para fusión
+
+    function editarEquivalencia(materiaId) {
+        // 1. Buscar la materia en el cache
+        const item = RESULTADOS_CACHE.find(x => x.MateriaID == materiaId);
+        if (!item) return;
+
+        // ADVERTENCIA DE SEPARACIÓN (Logica solicitada por usuario)
+        // Si la materia ya es parte de una fusión, advertir que se separará.
+        if (item.Estatus === 'Fusionada' || (item.ScoreGrupal && parseFloat(item.ScoreGrupal) > 0)) {
+            Swal.fire({
+                title: '⚠️ ¿Separar de la Fusión?',
+                html: `
+                    <div style="text-align: left;">
+                        <p>Esta materia es parte de una <strong>Fusión de Asignaturas</strong>.</p>
+                        <p>Si continúas con la edición:</p>
+                        <ul style="color: #dc3545;">
+                            <li>Se <strong>separará</strong> de su grupo actual.</li>
+                            <li>El porcentaje del grupo restante (si quedan miembros) <strong>disminuirá</strong>.</li>
+                            <li>Tendrás que asignar esta materia manualmente de nuevo.</li>
+                        </ul>
+                        <p>¿Estás seguro de continuar?</p>
+                    </div>
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sí, separar y editar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    _cargarEditorUI(item);
+                }
+            });
+        } else {
+            _cargarEditorUI(item);
+        }
+    }
+
+    function _cargarEditorUI(item) {
+        MANUAL_MATERIA_ACTUAL = item;
+        MANUAL_EXTRA_SUBJECTS = []; // Resetear extras
+
+        // 2. Llenar UI inicial
+        document.getElementById('manual-origen-nombre').innerText = `${item.ClaveMateria} - ${item.NombreMateria}`;
+
+        // Limpiar y Llenar Dropdown de Extras (excluyendo la actual)
+        actualizarDropdownExtras();
+        renderExtraSubjectsList();
+
+        // 3. Resetear Wizard
+        document.getElementById('manual-step-1').classList.remove('hidden');
+
+        const step2 = document.getElementById('manual-step-2');
+        step2.classList.add('hidden');
+        // Importante: Limpiar estilo inline que pudo haber dejado renderMapeoUI
+        step2.style.display = 'none';
+
+        document.getElementById('manual-footer').classList.add('hidden');
+
+        // 4. Cargar lista de asignaturas destino
+        cargarAsignaturasDestino();
+
+        document.getElementById('modal-manual').style.display = 'flex';
+    }
+
+    function cargarAsignaturasDestino() {
+        console.log('--- MANUAL REVISION DEBUG ---');
+        console.log('Sending EQ_ID:', EQ_ID);
+
+        fetch('/api/equivalencia/manual/asignaturas-destino', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ equivalencia_id: EQ_ID })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const select = document.getElementById('manual-select-destino');
+                    select.innerHTML = '<option value="">-- Seleccione una asignatura --</option>';
+                    res.asignaturas.forEach(a => {
+                        select.innerHTML += `<option value="${a.id}">${a.clave} - ${a.nombre}</option>`;
+                    });
+                } else {
+                    Swal.fire('Error', 'No se pudieron cargar las asignaturas destino: ' + res.error, 'error');
+                }
+            });
+    }
+
+    function actualizarDropdownExtras() {
+        const select = document.getElementById('manual-select-extra-origin');
+        select.innerHTML = '<option value="">-- Buscar otra asignatura origen --</option>';
+
+        // Filtrar: No es la actual Y No está ya en extras
+        const disponibles = RESULTADOS_CACHE.filter(r =>
+            r.MateriaID !== MANUAL_MATERIA_ACTUAL.MateriaID &&
+            !MANUAL_EXTRA_SUBJECTS.find(e => e.MateriaID === r.MateriaID)
+        );
+
+        disponibles.forEach(r => {
+            select.innerHTML += `<option value="${r.MateriaID}">${r.ClaveMateria} - ${r.NombreMateria}</option>`;
+        });
+    }
+
+    function agregarMateriaExtra() {
+        const select = document.getElementById('manual-select-extra-origin');
+        const id = select.value;
+        if (!id) return;
+
+        const item = RESULTADOS_CACHE.find(r => r.MateriaID == id);
+        if (item) {
+            // VERIFICAR SI YA TIENE ASIGNACIÓN PREVIA
+            // Si tiene PropuestaClave y no es nula/vacía, significa que ya tiene un match
+            if (item.PropuestaClave && item.PropuestaClave !== '--') {
+                Swal.fire({
+                    title: '⚠️ ¿Fusionar asignatura asignada?',
+                    html: `
+                        <div style="text-align: left;">
+                            <p>La asignatura <strong>${item.NombreMateria}</strong> ya está siendo considerada para la equivalencia con:</p>
+                            <p style="color: #e67e22; font-weight: bold;">${item.PropuestaClave} - ${item.Propuesta}</p>
+                            <p style="font-size: 0.9em; margin-top: 10px;">Si la agregas a esta fusión:</p>
+                            <ul style="font-size: 0.9em; color: #dc3545;">
+                                <li>Se eliminará su análisis individual actual.</li>
+                                <li>Sus temas se usarán SOLO para complementar esta materia.</li>
+                            </ul>
+                            <p>¿Deseas continuar?</p>
+                        </div>
+                    `,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, fusionar y mover',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        ejecutarAgregarExtra(item);
+                    }
+                });
+            } else {
+                // Si no tiene asignación, pasa directo
+                ejecutarAgregarExtra(item);
+            }
+        }
+    }
+
+    function ejecutarAgregarExtra(item) {
+        MANUAL_EXTRA_SUBJECTS.push(item);
+        actualizarDropdownExtras(); // Recalcular dropdown (quitar la seleccionada)
+        renderExtraSubjectsList();
+
+        // Feedback visual rápido
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true
+        });
+        Toast.fire({
+            icon: 'success',
+            title: 'Asignatura agregada a la fusión'
+        });
+    }
+
+    function removerMateriaExtra(id) {
+        MANUAL_EXTRA_SUBJECTS = MANUAL_EXTRA_SUBJECTS.filter(e => e.MateriaID != id);
+        actualizarDropdownExtras(); // Volver a ponerla en dropdown
+        renderExtraSubjectsList();
+    }
+
+    function renderExtraSubjectsList() {
+        const container = document.getElementById('manual-extra-origin-list');
+        container.innerHTML = '';
+
+        MANUAL_EXTRA_SUBJECTS.forEach(sub => {
+            const chip = document.createElement('div');
+            chip.style.cssText = 'background: #e9f5ec; border: 1px solid #28a745; color: #155724; padding: 5px 10px; border-radius: 15px; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
+            chip.innerHTML = `
+                <span>${sub.ClaveMateria} - ${sub.NombreMateria}</span>
+                <i class="fas fa-times" onclick="removerMateriaExtra('${sub.MateriaID}')" style="cursor: pointer; opacity: 0.6; transition: opacity 0.2s;"></i>
+            `;
+            // Hover effect simple para la X
+            chip.querySelector('.fa-times').onmouseover = function () { this.style.opacity = '1'; };
+            chip.querySelector('.fa-times').onmouseout = function () { this.style.opacity = '0.6'; };
+            container.appendChild(chip);
+        });
+    }
+
+    function manualCargarTemarios() {
+        const destinoId = document.getElementById('manual-select-destino').value;
+        if (!destinoId) {
+            Swal.fire('Atención', 'Seleccione una asignatura destino', 'warning');
+            return;
+        }
+
+        // Mostrar Loading
+        Swal.showLoading();
+
+        // 1. Fetch Destino (Solo una vez)
+        const pDestino = fetch('/api/equivalencia/manual/temas-destino', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ asignatura_id: destinoId })
+        }).then(r => r.json());
+
+        // 2. Fetch Origen MAIN
+        const pOrigenMain = fetch('/api/equivalencia/manual/temas-origen', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ materia_id: MANUAL_MATERIA_ACTUAL.MateriaID })
+        }).then(r => r.json());
+
+        // 3. Fetch Origen EXTRAS
+        const pExtras = MANUAL_EXTRA_SUBJECTS.map(sub =>
+            fetch('/api/equivalencia/manual/temas-origen', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ materia_id: sub.MateriaID })
+            }).then(r => r.json().then(data => ({ ...data, subjectName: sub.NombreMateria, subjectId: sub.MateriaID }))) // Attach name AND ID
+        );
+
+        Promise.all([pDestino, pOrigenMain, ...pExtras]).then(results => {
+            Swal.close();
+            const resDest = results[0];
+            const resMain = results[1];
+            const resExtras = results.slice(2);
+
+            console.log("--- DEBUG MANUAL LOAD ---");
+            console.log("Destino:", resDest);
+
+            if (!resDest.success) {
+                Swal.fire('Error Destino', resDest.error, 'error');
+                return;
+            }
+            if (!resMain.success) {
+                Swal.fire('Error Origen Principal', resMain.error, 'error');
+                return;
+            }
+
+            // Construir lista combinada de temas origen agrupados
+            let combinedOriginTopics = [];
+
+            // Grupo Principal
+            combinedOriginTopics.push({
+                groupId: MANUAL_MATERIA_ACTUAL.MateriaID, // ID for Main
+                groupName: MANUAL_MATERIA_ACTUAL.NombreMateria,
+                topics: resMain.temas || []
+            });
+
+            // Grupos Extras
+            resExtras.forEach(res => {
+                if (res.success) {
+                    combinedOriginTopics.push({
+                        groupId: res.subjectId, // ID for Extra
+                        groupName: res.subjectName,
+                        topics: res.temas || []
+                    });
+                } else {
+                    console.warn("Fallo al cargar extra:", res.error);
+                }
+            });
+
+            // Validación Fallback Destino
+            if (!resDest.temas || resDest.temas.length === 0) {
+                Swal.fire({
+                    title: 'Sin Temario Registrado',
+                    text: 'Esta asignatura no tiene temas en la BD. ¿Deseas asignar un porcentaje de equivalencia global manualmente?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, asignar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) renderMapeoUI(result.value, [], combinedOriginTopics, true);
+                });
+                return;
+            }
+
+            // Nota: renderMapeoUI firma actualizada para recibir estructura agrupada
+            renderMapeoUI(resDest.temas, combinedOriginTopics, false);
+        });
+    }
+
+    // Modificado: temasOrigen ahora es Array<{ groupName, topics: [] }>
+    function renderMapeoUI(temasDestino, temasOrigenGroups, isFallback = false) {
+        console.log("Rendering UI (Fused Mode)...");
+
+        document.getElementById('manual-step-2').classList.remove('hidden');
+        document.getElementById('manual-footer').classList.remove('hidden');
+
+        // UNIFIED SCROLL LAYOUT
+        const containerMapeo = document.getElementById('manual-step-2');
+
+        containerMapeo.style.display = 'block';
+        containerMapeo.style.overflowY = 'auto';
+        containerMapeo.style.maxHeight = '60vh';
+
+        // === MODO GLOBAL (FALLBACK) ===
+        if (isFallback) {
+            // ... (código existente fallback con ajustes si fuera necesario) ...
+            const selectDest = document.getElementById('manual-select-destino');
+            const nombreDestino = selectDest.options[selectDest.selectedIndex].text;
+            containerMapeo.innerHTML = `
+                <div style="padding: 30px; text-align: center;">
+                    <h3 style="color: var(--main-text); margin-bottom: 20px;">Asignación Global de Porcentaje (No Granular)</h3>
+                    <p style="color: var(--sidebar-text); margin-bottom: 30px;">
+                        La asignatura destino <strong>${nombreDestino}</strong> no tiene temas registrados.
+                        <br>Por favor, ingrese el porcentaje de equivalencia global estimado.
+                    </p>
+                    <div style="display: flex; justify-content: center; align-items: center; gap: 15px;">
+                        <span style="font-size: 1.2rem; font-weight: bold; color: var(--main-text);">Porcentaje Final:</span>
+                        <input type="number" id="manual-global-input" class="form-control" 
+                               oninput="calcularTotalRealTime(true)" 
+                               placeholder="%" value="0" min="0" max="100" 
+                               style="width: 120px; text-align: center; font-size: 1.5rem; padding: 10px;">
+                    </div>
+                </div>
+            `;
+            calcularTotalRealTime(true);
+            return;
+        }
+
+        // === MODO DETALLADO (NORMAL) FUSIONADO ===
+
+        // Construir opciones del Dropdown con OPTGROUPS
+        let optionsOrigen = '<option value="">(Sin coincidencia)</option>';
+
+        // Iterar grupos (Principal + Extras)
+        temasOrigenGroups.forEach(group => {
+            optionsOrigen += `<optgroup label="${group.groupName}">`;
+
+            // Validar si topics tiene datos
+            const topics = group.topics || [];
+            if (topics.length === 0) {
+                optionsOrigen += `<option disabled style="font-style: italic;">(Sin temas disponibles)</option>`;
+            } else {
+                // Usamos el ID de la materia origen que viene en el grupo
+                const sourceId = group.groupId;
+
+                topics.forEach((tema, idx) => {
+                    // Value format: "SOURCE_ID|TOPIC_TEXT"
+                    const topicText = tema;
+                    const displayText = (idx + 1) + ". " + (topicText.length > 80 ? topicText.substring(0, 80) + '...' : topicText);
+                    optionsOrigen += `<option value="${sourceId}|${topicText}" title="${topicText}">${displayText}</option>`;
+                });
+            }
+            optionsOrigen += `</optgroup>`;
+        });
+
+        // Construir Tabla Única (Header Fijo)
+        let htmlTable = `
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="position: sticky; top: 0; background: var(--main-bg); z-index: 10;">
+                    <tr>
+                        <th style="padding: 10px; text-align: left; width: 50%; color: var(--main-text); border-bottom: 2px solid var(--border-color);">Temario Destino (Oficial)</th>
+                        <th style="padding: 10px; text-align: left; width: 50%; color: var(--main-text); border-bottom: 2px solid var(--border-color);">Asignar Tema Origen (Fusionado)</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        // Generar filas iterando DESTINO (Fix solicitado)
+        temasDestino.forEach((temaDest, idx) => {
+            const num = temaDest.numero ? temaDest.numero : (idx + 1);
+
+            htmlTable += `
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 15px; vertical-align: middle; color: var(--main-text);">
+                        <strong>${num}.</strong> ${temaDest.nombre}
+                    </td>
+                    <td style="padding: 15px; vertical-align: middle;">
+                         <div style="display: flex; gap: 10px;">
+                            <select class="form-control manual-tema-select" data-dest-id="${temaDest.id}" onchange="calcularTotalRealTime()" style="font-size: 0.9rem;">
+                                ${optionsOrigen}
+                            </select>
+                            <input type="number" class="form-control manual-score-input" oninput="calcularTotalRealTime()" placeholder="%" value="0" min="0" max="100" style="width: 80px; text-align: center;">
+                         </div>
+                    </td>
+                </tr>
+            `;
+        });
+
+        htmlTable += `</tbody></table>`;
+        containerMapeo.innerHTML = htmlTable;
+
+        // Reset Total
+        calcularTotalRealTime();
+    }
+
+    function calcularTotalRealTime(isGlobal = false) {
+        let promedioGlobal = 0;
+
+        if (isGlobal === true) {
+            const globalInput = document.getElementById('manual-global-input');
+            if (globalInput) {
+                let val = parseInt(globalInput.value) || 0;
+                if (val > 100) { val = 100; globalInput.value = 100; }
+                if (val < 0) { val = 0; globalInput.value = 0; }
+                promedioGlobal = val;
+            }
+        } else {
+            const inputs = document.querySelectorAll('.manual-score-input');
+            const selects = document.querySelectorAll('.manual-tema-select');
+            let total = 0;
+
+            // Recorremos todos los inputs para sumar y validar
+            inputs.forEach((inp, i) => {
+                let val = parseInt(inp.value);
+
+                // Si está vacío o es NaN, tratarlo como 0 para la suma, pero no cambiar el value visualmente si está escribiendo
+                if (isNaN(val)) val = 0;
+
+                // VALIDACIÓN: Máximo 100% y Mínimo 0%
+                if (val > 100) {
+                    val = 100;
+                    inp.value = 100;
+                    if (!window.hasShownMaxAlert) {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'warning',
+                            title: 'Máximo 100%',
+                            showConfirmButton: false,
+                            timer: 1500
+                        });
+                        window.hasShownMaxAlert = true;
+                        setTimeout(() => { window.hasShownMaxAlert = false; }, 2000);
+                    }
+                }
+                if (val < 0) {
+                    val = 0;
+                    inp.value = 0;
+                }
+
+                // Verificar si hay un tema origen seleccionado en esta fila
+                let hasSelection = false;
+                if (selects[i]) {
+                    hasSelection = selects[i].value !== "";
+                }
+
+                // Solo sumamos si hay valor Y hay selección
+                if (val > 0 && hasSelection) {
+                    total += val;
+                }
+            });
+
+            // Calculo: Promedio Global (Suma de porcentajes / Total Temas Destino)
+            // Si el alumno tiene 100% en todos los temas, el promedio será 100%
+            const totalTemasDestino = inputs.length;
+            promedioGlobal = totalTemasDestino > 0 ? (total / totalTemasDestino).toFixed(1) : 0;
+        }
+
+        const label = document.getElementById('manual-total-percent');
+        if (label) {
+            label.innerText = `${promedioGlobal}%`;
+
+            if (promedioGlobal >= 80) label.style.color = '#28a745';
+            else if (promedioGlobal >= 50) label.style.color = '#f59e0b';
+            else label.style.color = '#dc3545';
+        }
+    }
+
+    function guardarMapeoManual() {
+        const globalInput = document.getElementById('manual-global-input');
+        const selectDest = document.getElementById('manual-select-destino');
+
+        // --- PAYLOAD ---
+        let payload = {
+            equivalencia_id: EQ_ID,
+            materia_origen_id: MANUAL_MATERIA_ACTUAL.MateriaID,
+            asignatura_destino_id: selectDest.value, // ID de la asignatura seleccionada
+            es_global: false,
+            mapeo: [],
+            score_total: 0,
+            materias_extra_ids: MANUAL_EXTRA_SUBJECTS.map(m => m.MateriaID) // IDs para fusion
+        };
+
+        if (!payload.asignatura_destino_id) {
+            Swal.fire('Error', 'Debe seleccionar una asignatura destino.', 'error');
+            return;
+        }
+
+        if (globalInput) {
+            payload.es_global = true;
+            payload.score_total = parseFloat(globalInput.value) || 0;
+        } else {
+            const selects = document.querySelectorAll('.manual-tema-select');
+            const inputs = document.querySelectorAll('.manual-score-input');
+            let totalScore = 0;
+
+            // Recolectar datos del mapeo
+            selects.forEach((sel, i) => {
+                const destId = sel.getAttribute('data-dest-id');
+                const rawValue = sel.value; // Formato "ID|TEXTO"
+                const score = parseFloat(inputs[i].value) || 0;
+
+                // Enviamos incluso si es 0, si usuario quiere guardar 0.
+                if (destId && rawValue !== "") {
+                    // Parse Value
+                    let sourceMateriaId = MANUAL_MATERIA_ACTUAL.MateriaID;
+                    let temaTexto = rawValue;
+
+                    if (rawValue.includes('|')) {
+                        const parts = rawValue.split('|');
+                        sourceMateriaId = parts[0];
+                        temaTexto = parts.slice(1).join('|'); // Join back in case text has pipes
+                    }
+
+                    payload.mapeo.push({
+                        tema_destino_id: destId,
+                        tema_origen: temaTexto,
+                        score: score,
+                        source_materia_id: sourceMateriaId
+                    });
+                    // Solo sumamos score al total si es positivo
+                    if (score > 0) totalScore += score;
+                }
+            });
+
+            // Recalcular promedio exacto
+            const totalTemas = selects.length;
+            payload.score_total = totalTemas > 0 ? (totalScore / totalTemas).toFixed(1) : 0;
+        }
+
+        // --- SEND TO BACKEND ---
+        Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
+
+        console.log("PAYLOAD MANUAL SENDING:", payload);
+
+        fetch('/api/equivalencia/manual/guardar-mapeo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    Swal.fire({
+                        title: 'Guardado Exitomente',
+                        text: `Se ha registrado el mapeo manual.\nEstatus: ${res.estatus_final}`,
+                        icon: 'success',
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        cerrarModalManual();
+                        // Recargar para ver los cambios (incluyendo fusiones)
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', res.error || 'Error al guardar', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                Swal.fire('Error de Conexión', 'No se pudo contactar al servidor', 'error');
+            });
+    }
+
+    function cerrarModalManual() {
+        document.getElementById('modal-manual').style.display = 'none';
+
+        // Resetear estado interno para la próxima vez
+        const step2 = document.getElementById('manual-step-2');
+        if (step2) {
+            step2.style.display = 'none';
+            step2.classList.add('hidden');
+            step2.innerHTML = ''; // Limpiar contenido anterior
+        }
+        const step1 = document.getElementById('manual-step-1');
+        if (step1) step1.classList.remove('hidden');
+
+        const footer = document.getElementById('manual-footer');
+        if (footer) footer.classList.add('hidden');
+
+        // Resetear select si existe (opcional, pero buena práctica)
+        const selectDest = document.getElementById('manual-select-destino');
+        if (selectDest) selectDest.value = "";
+    }
+
+    function finalizarPaso3() {
+        // Validación UX Frontend
+        let hayPendientes = false;
+        if (RESULTADOS_CACHE && RESULTADOS_CACHE.length > 0) {
+            hayPendientes = RESULTADOS_CACHE.some(m => m.Estatus === 'Pendiente' || m.Estatus === 'No_Registrada');
+        }
+
+        if (hayPendientes) {
+            Swal.fire({
+                title: 'No se puede continuar',
+                text: 'Aún existen asignaturas con estatus "Pendiente" o "No Registrada".\n\nPor favor revisa todas las pestañas y resuelve (Aceptar/Rechazar) cada caso antes de finalizar.',
+                icon: 'warning',
+                confirmButtonText: 'Entendido'
+            });
+            return;
+        }
+
+        Swal.fire({
+            title: '¿Confirmar Finalización?',
+            text: "Estás a punto de cerrar el análisis y pasar al Dictamen. Asegúrate de que todo esté correcto.",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, Finalizar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Loading
+                Swal.fire({ title: 'Procesando...', didOpen: () => Swal.showLoading() });
+
+                fetch('/api/equivalencia/paso3/finalizar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ equivalencia_id: EQ_ID })
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            window.location.href = res.redirect_url;
+                        } else {
+                            Swal.fire('Error', res.error, 'error');
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        Swal.fire('Error', 'No se pudo conectar con el servidor', 'error');
+                    });
+            }
+        });
+    }
+
+
+</script>
+{% endblock %}

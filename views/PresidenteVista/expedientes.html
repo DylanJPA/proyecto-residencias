@@ -1,0 +1,381 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    .expedientes-container { padding: 20px; }
+    
+    /* Barra de herramientas */
+    .toolbar {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border-color);
+    }
+    .breadcrumb { font-size: 1.2rem; color: var(--main-text); font-weight: bold; }
+    .breadcrumb a { text-decoration: none; color: var(--sidebar-text); }
+    .breadcrumb a:hover { color: #007bff; }
+
+    /* Grid de Archivos/Carpetas */
+    .files-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px;
+    }
+
+    /* Item (Carpeta o Archivo) */
+    .file-item {
+        background-color: var(--sidebar-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        position: relative;
+    }
+    .file-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        background-color: var(--sidebar-hover-bg);
+    }
+
+    .icon-box { font-size: 3rem; margin-bottom: 10px; }
+    .fa-folder { color: #ffc107; } /* Carpeta amarilla */
+    .fa-file-pdf { color: #dc3545; } /* PDF rojo */
+
+    .item-name {
+        font-size: 0.9rem; color: var(--main-text); word-wrap: break-word; font-weight: 500;
+    }
+
+    /* Botón de opciones (tres puntos) */
+    .options-btn {
+        position: absolute; top: 10px; right: 10px;
+        background: none; border: none; color: var(--sidebar-text); cursor: pointer;
+        transition: color 0.2s; z-index: 10;
+    }
+    .options-btn:hover { color: var(--main-text); transform: scale(1.1); }
+
+    /* Botones de Acción */
+    .btn-create {
+        background-color: #007bff; color: white; padding: 10px 20px;
+        border-radius: 8px; border: none; cursor: pointer; font-weight: bold;
+    }
+    
+    /* Modales */
+    .modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; justify-content:center; align-items:center; }
+    .modal-card { background: var(--sidebar-bg); padding: 30px; border-radius:10px; width: 400px; text-align:center; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+    .modal-input { width: 100%; padding: 10px; margin: 15px 0; border-radius:5px; border:1px solid var(--border-color); background: var(--main-bg); color: var(--main-text);}
+    
+    /* Estilos Input Archivos */
+    .file-upload-wrapper { margin: 20px 0; }
+    #input-archivo { display: none; }
+    .custom-file-label {
+        border: 2px dashed var(--border-color); border-radius: 10px; padding: 30px;
+        text-align: center; cursor: pointer; background-color: var(--main-bg);
+        color: var(--sidebar-text); display: block; transition: all 0.3s ease;
+    }
+    .custom-file-label:hover { border-color: #007bff; background-color: rgba(0, 123, 255, 0.05); color: #007bff; }
+    .custom-file-label i { font-size: 2.5rem; margin-bottom: 10px; display: block; }
+    #file-count-display { margin-top: 10px; font-weight: bold; color: var(--main-text); font-size: 0.9rem; }
+    
+    /* Botón Eliminar Archivo */
+    .btn-delete-file {
+        position: absolute; top: 8px; right: 8px; background: none; border: none;
+        color: var(--sidebar-text); cursor: pointer; z-index: 10; padding: 5px;
+        border-radius: 50%; transition: all 0.2s ease;
+    }
+    .btn-delete-file:hover { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; transform: scale(1.1); }
+</style>
+
+<div class="expedientes-container">
+    
+    <div class="toolbar">
+        <div class="breadcrumb">
+            {% if carpeta_actual %}
+                <a href="{{ url_for('presidente_expedientes') }}">Expedientes</a> 
+                <span style="color: var(--sidebar-text)"> / </span> 
+                {{ carpeta_actual.NombreCarpeta }}
+            {% else %}
+                <i class="fas fa-folder-open"></i> Mis Expedientes
+            {% endif %}
+        </div>
+
+        <div>
+            {% if carpeta_actual %}
+                <button class="btn-create" onclick="openUploadModal()">
+                    <i class="fas fa-cloud-upload-alt"></i> Subir Archivo
+                </button>
+            {% else %}
+                <button class="btn-create" onclick="openCreateModal()">
+                    <i class="fas fa-plus"></i> Nueva Carpeta
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="files-grid">
+        
+        {% if not carpeta_actual %}
+            {% for c in carpetas %}
+            <div class="file-item" 
+                 data-url="{{ url_for('presidente_expedientes', carpeta_id=c.CarpetaID) }}" 
+                 onclick="window.location.href=this.dataset.url">
+                
+                <button class="options-btn" 
+                        data-id="{{ c.CarpetaID }}" 
+                        data-name="{{ c.NombreCarpeta }}"
+                        onclick="event.stopPropagation(); renameFolder(this.dataset.id, this.dataset.name)">
+                    <i class="fas fa-edit"></i>
+                </button>
+                
+                <button class="options-btn" 
+                        style="right: 40px; color: #dc3545;" 
+                        title="Eliminar carpeta y contenido"
+                        data-id="{{ c.CarpetaID }}" 
+                        onclick="event.stopPropagation(); confirmarEliminarCarpeta(this.dataset.id)">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+                
+                <div class="icon-box"><i class="fas fa-folder"></i></div>
+                <div class="item-name">{{ c.NombreCarpeta }}</div>
+            </div>
+            {% endfor %}
+            
+            {% if carpetas|length == 0 %}
+                <p style="grid-column: 1/-1; text-align: center; color: var(--sidebar-text);">No tienes carpetas creadas.</p>
+            {% endif %}
+
+        {% else %}
+            {% for a in archivos %}
+            <div class="file-item" 
+                 data-url="{{ url_for('static', filename=a.RutaArchivo) }}"
+                 onclick="window.open(this.dataset.url, '_blank')">
+                 
+                <button class="btn-delete-file" 
+                        title="Eliminar archivo"
+                        data-id="{{ a.ArchivoID }}"
+                        onclick="event.stopPropagation(); eliminarArchivo(this.dataset.id)">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+                <div class="icon-box"><i class="fas fa-file-pdf"></i></div>
+                <div class="item-name">{{ a.NombreArchivoOriginal }}</div>
+            </div>
+            {% endfor %}
+
+            {% if archivos|length == 0 %}
+                <p style="grid-column: 1/-1; text-align: center; color: var(--sidebar-text);">Esta carpeta está vacía.</p>
+            {% endif %}
+        {% endif %}
+
+    </div>
+</div>
+
+<div id="modal-crear" class="modal-overlay">
+    <div class="modal-card">
+        <h3>Nueva Carpeta</h3>
+        <input type="text" id="input-nombre-carpeta" class="modal-input" placeholder="Nombre de la carpeta">
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn-create" style="background:#6c757d" onclick="closeModals()">Cancelar</button>
+            <button class="btn-create" onclick="crearCarpeta()">Crear</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-subir" class="modal-overlay">
+    <div class="modal-card">
+        <h3>Subir Documentos</h3>
+        <div class="file-upload-wrapper">
+            <input type="file" id="input-archivo" multiple accept=".pdf" onchange="updateFileCount()">
+            <label for="input-archivo" class="custom-file-label">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span>Haz clic para seleccionar archivos PDF</span>
+            </label>
+            <div id="file-count-display"></div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn-create" style="background:#6c757d" onclick="closeModals()">Cancelar</button>
+            <button class="btn-create" onclick="subirArchivosMultiples()">Subir Todo</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-renombrar" class="modal-overlay">
+    <div class="modal-card">
+        <h3>Renombrar Carpeta</h3>
+        <p>Escribe el nuevo nombre:</p>
+        <input type="text" id="input-nuevo-nombre" class="modal-input">
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+            <button class="btn-create" style="background:#6c757d" onclick="closeModals()">Cancelar</button>
+            <button class="btn-create" id="btn-guardar-nombre">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-confirmar-eliminar" class="modal-overlay">
+    <div class="modal-card">
+        <div style="color: #dc3545; font-size: 3rem; margin-bottom: 15px;">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h3 style="color: #dc3545;">¿Eliminar?</h3>
+        <p id="texto-confirmar-eliminar">Esta acción no se puede deshacer.</p>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top: 25px;">
+            <button class="btn-create" style="background:#6c757d" onclick="closeModals()">Cancelar</button>
+            <button class="btn-create" style="background:#dc3545" id="btn-confirmar-borrado">Sí, Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- VARIABLES GLOBALES ---
+    let carpetaIdRenombrar = null;
+    let tipoEliminacion = null; // 'archivo' o 'carpeta'
+    let idParaEliminar = null;
+
+    // --- ELEMENTOS DOM ---
+    const modalCrear = document.getElementById('modal-crear');
+    const modalSubir = document.getElementById('modal-subir');
+    const modalRenombrar = document.getElementById('modal-renombrar');
+    const modalConfirmDelete = document.getElementById('modal-confirmar-eliminar');
+    
+    const inputNuevoNombre = document.getElementById('input-nuevo-nombre');
+    const btnGuardarNombre = document.getElementById('btn-guardar-nombre');
+    const btnConfirmDelete = document.getElementById('btn-confirmar-borrado');
+
+    // --- FUNCIONES DE MODALES ---
+    function openCreateModal() { modalCrear.style.display = 'flex'; }
+    function openUploadModal() { modalSubir.style.display = 'flex'; }
+    
+    function closeModals() { 
+        modalCrear.style.display = 'none'; 
+        modalSubir.style.display = 'none'; 
+        modalRenombrar.style.display = 'none';
+        modalConfirmDelete.style.display = 'none';
+        
+        // Limpieza
+        idParaEliminar = null;
+        carpetaIdRenombrar = null;
+    }
+
+    // --- CREAR CARPETA ---
+    async function crearCarpeta() {
+        const nombre = document.getElementById('input-nombre-carpeta').value;
+        if(!nombre) return alert("Escribe un nombre");
+
+        try {
+            const res = await fetch('/api/presidente/expedientes/crear-carpeta', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ nombre: nombre })
+            });
+            const data = await res.json();
+            if(data.success) location.reload();
+            else alert("Error: " + data.error);
+        } catch(e) { alert("Error de conexión"); }
+    }
+
+    // --- SUBIR ARCHIVOS ---
+    function updateFileCount() {
+        const input = document.getElementById('input-archivo');
+        const display = document.getElementById('file-count-display');
+        if (input.files.length > 0) {
+            display.textContent = `${input.files.length} archivo(s) seleccionado(s)`;
+            display.style.color = "#28a745";
+        } else { display.textContent = ""; }
+    }
+
+    async function subirArchivosMultiples() {
+        const fileInput = document.getElementById('input-archivo');
+        if(fileInput.files.length === 0) return alert("Selecciona archivos");
+
+        const formData = new FormData();
+        const carpetaId = '{{ carpeta_actual.CarpetaID if carpeta_actual else "" }}';
+        formData.append('carpeta_id', carpetaId);
+        for (let i = 0; i < fileInput.files.length; i++) {
+            formData.append('archivos', fileInput.files[i]);
+        }
+
+        const btn = event.target;
+        const originalText = btn.innerText;
+        btn.innerText = "Subiendo..."; btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/presidente/expedientes/subir-archivo', { method: 'POST', body: formData });
+            const data = await res.json();
+            if(data.success) location.reload();
+            else alert("Error: " + data.error);
+        } catch(e) { alert("Error de conexión"); } 
+        finally { btn.innerText = originalText; btn.disabled = false; }
+    }
+
+    // --- RENOMBRAR ---
+    function renameFolder(id, nombreActual) {
+        carpetaIdRenombrar = id;
+        inputNuevoNombre.value = nombreActual;
+        modalRenombrar.style.display = 'flex';
+        inputNuevoNombre.focus();
+    }
+
+    btnGuardarNombre.addEventListener('click', async function() {
+        const nuevoNombre = inputNuevoNombre.value.trim();
+        if (!nuevoNombre || !carpetaIdRenombrar) return;
+
+        try {
+            const res = await fetch('/api/presidente/expedientes/renombrar-carpeta', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ carpeta_id: carpetaIdRenombrar, nuevo_nombre: nuevoNombre })
+            });
+            const data = await res.json();
+            if(data.success) location.reload();
+            else alert("Error: " + data.error);
+        } catch(e) { alert("Error de conexión"); }
+    });
+
+    // --- ELIMINAR (LÓGICA UNIFICADA) ---
+    
+    // 1. Eliminar Archivo
+    function eliminarArchivo(id) {
+        tipoEliminacion = 'archivo';
+        idParaEliminar = id;
+        document.querySelector('#modal-confirmar-eliminar h3').innerText = "¿Eliminar Archivo?";
+        document.getElementById('texto-confirmar-eliminar').innerHTML = "Esta acción es permanente y <strong>no se puede deshacer</strong>.";
+        modalConfirmDelete.style.display = 'flex';
+    }
+
+    // 2. Eliminar Carpeta (ESTA FALTABA ANTES)
+    function confirmarEliminarCarpeta(id) {
+        tipoEliminacion = 'carpeta';
+        idParaEliminar = id;
+        document.querySelector('#modal-confirmar-eliminar h3').innerText = "¿Eliminar Carpeta?";
+        document.getElementById('texto-confirmar-eliminar').innerHTML = "Se eliminarán <strong>todos los archivos</strong> dentro.<br>No se puede deshacer.";
+        modalConfirmDelete.style.display = 'flex';
+    }
+
+    // 3. Confirmar acción
+    btnConfirmDelete.addEventListener('click', async function() {
+        if (!idParaEliminar) return;
+
+        const originalText = btnConfirmDelete.innerText;
+        btnConfirmDelete.innerText = "Eliminando..."; btnConfirmDelete.disabled = true;
+
+        let urlApi = (tipoEliminacion === 'archivo') 
+            ? '/api/presidente/expedientes/eliminar-archivo' 
+            : '/api/presidente/expedientes/eliminar-carpeta';
+        
+        let bodyData = (tipoEliminacion === 'archivo') 
+            ? { archivo_id: idParaEliminar } 
+            : { carpeta_id: idParaEliminar };
+
+        try {
+            const res = await fetch(urlApi, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(bodyData)
+            });
+            const data = await res.json();
+            if(data.success) location.reload();
+            else { alert("Error: " + data.error); closeModals(); }
+        } catch(e) { alert("Error de conexión"); closeModals(); } 
+        finally { btnConfirmDelete.innerText = originalText; btnConfirmDelete.disabled = false; }
+    });
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,361 @@
+{% extends "PresidenteVista/base_presidente.html" %}
+
+{% block panel_content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+    .dashboard-wrapper {
+        padding: 10px; display: flex; flex-direction: column; gap: 25px;
+    }
+
+    /* ESTILOS BOTONES DE FILTRO */
+    .filter-group {
+        display: flex; gap: 10px; background: var(--sidebar-bg);
+        padding: 5px; border-radius: 12px; border: 1px solid var(--border-color);
+    }
+    .btn-filter {
+        background: transparent; border: none; color: var(--sidebar-text);
+        padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+        transition: all 0.2s;
+    }
+    .btn-filter:hover { background: var(--sidebar-hover-bg); }
+    .btn-filter.active { background: var(--main-text); color: var(--main-bg); } 
+
+    /* KPIs */
+    .kpi-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;
+    }
+    .kpi-card {
+        background-color: var(--sidebar-bg); padding: 25px; border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; align-items: center;
+        justify-content: space-between; border-left: 5px solid transparent; transition: 0.2s;
+    }
+    .kpi-card:hover { transform: translateY(-3px); }
+    .kpi-info h3 { margin: 0; font-size: 2.2rem; color: var(--main-text); font-weight: bold; }
+    .kpi-info p { margin: 5px 0 0 0; color: var(--sidebar-text); font-size: 0.9rem; text-transform: uppercase; }
+    .kpi-icon {
+        width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
+    }
+    /* Colores KPI */
+    .kpi-total { border-left-color: #007bff; } .kpi-total .kpi-icon { background: rgba(0,123,255,0.1); color: #007bff; }
+    .kpi-progress { border-left-color: #ffc107; } .kpi-progress .kpi-icon { background: rgba(255,193,7,0.1); color: #ffc107; }
+    .kpi-completed { border-left-color: #28a745; } .kpi-completed .kpi-icon { background: rgba(40,167,69,0.1); color: #28a745; }
+
+    /* SECCION INFERIOR */
+    .dashboard-lower-section {
+        display: grid; grid-template-columns: 1fr 1.5fr; gap: 25px;
+    }
+    @media (max-width: 900px) { .dashboard-lower-section { grid-template-columns: 1fr; } }
+
+    .dashboard-panel {
+        background: var(--sidebar-bg); border-radius: 15px; padding: 25px;
+        border: 1px solid var(--border-color);
+    }
+    .panel-title {
+        font-size: 1.1rem; font-weight: bold; color: var(--main-text); margin-bottom: 20px;
+        border-bottom: 1px solid var(--border-color); padding-bottom: 10px;
+    }
+    /* Importante: height fijo para que al borrar el canvas no colapse el div */
+    .chart-container { height: 250px; display: flex; justify-content: center; position: relative; }
+
+    /* LISTA RECIENTE */
+    .recent-list { list-style: none; padding: 0; margin: 0; }
+    .recent-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 0; border-bottom: 1px solid var(--border-color);
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .recent-info div:first-child { font-weight: 600; color: var(--main-text); }
+    .recent-info div:last-child { font-size: 0.8rem; color: var(--sidebar-text); margin-top: 2px; }
+
+    /* Etiquetas Tipo */
+    .type-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; margin-right: 5px; font-weight: bold; }
+    .type-conv { background: #d1e7dd; color: #0f5132; }
+    .type-equiv { background: #cfe2ff; color: #084298; }
+
+    /* Mini Status */
+    .mini-status { font-size: 0.7rem; padding: 3px 8px; border-radius: 10px; font-weight: bold; }
+    .status-progreso { background: #ffe8cc; color: #ff8c00; }
+    .status-completado, .status-finalizado { background: #d4edda; color: #155724; }
+
+    body.dark-theme .type-conv { background: #0f5132; color: #d1e7dd; }
+    body.dark-theme .type-equiv { background: #084298; color: #cfe2ff; }
+    body.dark-theme .status-progreso { background: #5d3a00; color: #ffb74d; }
+    body.dark-theme .status-completado, body.dark-theme .status-finalizado { background: #1e4620; color: #a5d6a7; }
+</style>
+
+<div class="dashboard-wrapper">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <h1 style="margin:0; color: var(--main-text);">Hola, Presidente</h1>
+            <p style="margin: 5px 0 0 0; color: var(--sidebar-text);">Resumen de procesos académicos.</p>
+        </div>
+        
+        <div class="filter-group">
+            <button class="btn-filter active" onclick="filtrarDashboard('ambas', this)">Ambas</button>
+            <button class="btn-filter" onclick="filtrarDashboard('conv', this)">Convalidaciones</button>
+            <button class="btn-filter" onclick="filtrarDashboard('equiv', this)">Equivalencias</button>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-total">
+            <div class="kpi-info">
+                <h3 id="val-total">0</h3>
+                <p>Total Procesos</p>
+            </div>
+            <div class="kpi-icon"><i class="fas fa-folder-open"></i></div>
+        </div>
+        <div class="kpi-card kpi-progress">
+            <div class="kpi-info">
+                <h3 id="val-progreso">0</h3>
+                <p>En Progreso</p>
+            </div>
+            <div class="kpi-icon"><i class="fas fa-clock"></i></div>
+        </div>
+        <div class="kpi-card kpi-completed">
+            <div class="kpi-info">
+                <h3 id="val-completado">0</h3>
+                <p>Completados</p>
+            </div>
+            <div class="kpi-icon"><i class="fas fa-check-circle"></i></div>
+        </div>
+    </div>
+
+    <div class="dashboard-lower-section">
+        
+        <div class="dashboard-panel">
+            <div class="panel-title">Estado de Solicitudes</div>
+            <div class="chart-container" id="chart-wrapper"> 
+                </div>
+        </div>
+
+        <div class="dashboard-panel">
+            <div class="panel-title">Actividad Reciente</div>
+            
+            {% if data.recientes %}
+                <ul class="recent-list">
+                    {% for item in data.recientes %}
+                    <li class="recent-item" data-type="{{ 'conv' if item.Tipo == 'Convalidación' else 'equiv' }}">
+                        
+                        <div class="recent-info">
+                            <div>{{ item.NombreAlumno or 'Sin Asignar' }}</div>
+                            <div>
+                                <span class="type-badge {{ 'type-conv' if item.Tipo == 'Convalidación' else 'type-equiv' }}">
+                                    {{ 'CONV' if item.Tipo == 'Convalidación' else 'EQUIV' }}
+                                </span>
+                                #{{ item.ID }} • {{ item.FechaCreacion.strftime('%d/%m/%Y') }}
+                            </div>
+                        </div>
+
+                        <div style="text-align: right;">
+                            <span class="mini-status status-{{ item.EstadoGeneral | lower | replace(' ', '-') }}">
+                                {{ item.EstadoGeneral }}
+                            </span>
+                            
+                            <div style="margin-top: 5px;">
+                                {% if item.Tipo == 'Convalidación' %}
+                                    <a href="{{ url_for('proceso_convalidacion_paso', convalidacion_id=item.ID) }}" style="text-decoration: none; font-size: 0.85rem; color: #28a745;">
+                                        Ver <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url_for('equivalencias_bp.proceso_equivalencia_paso', equivalencia_id=item.ID) }}" style="text-decoration: none; font-size: 0.85rem; color: #0d6efd;">
+                                        Ver <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <div id="pagination-controls" style="display: flex; justify-content: center; gap: 15px; margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--border-color);">
+                    <button id="btn-prev" class="btn-filter" style="font-size: 0.8rem;" onclick="cambiarPagina(-1)">Anterior</button>
+                    <span id="page-indicator" style="font-size: 0.85rem; color: var(--sidebar-text); align-self: center;">Página 1</span>
+                    <button id="btn-next" class="btn-filter" style="font-size: 0.8rem;" onclick="cambiarPagina(1)">Siguiente</button>
+                </div>
+
+            {% else %}
+                <p style="text-align: center; color: var(--sidebar-text); margin-top: 20px;">No hay actividad reciente.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<script id="dashboard-data" type="application/json">
+    {{ data | tojson }}
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        // A. DATOS
+        const rawData = document.getElementById('dashboard-data').textContent;
+        const dashboardData = JSON.parse(rawData);
+
+        const statsConv = dashboardData.conv;
+        const statsEquiv = dashboardData.equiv;
+
+        const statsAmbas = {
+            total: statsConv.total + statsEquiv.total,
+            progreso: statsConv.progreso + statsEquiv.progreso,
+            completado: statsConv.completado + statsEquiv.completado
+        };
+
+        // Variables Globales (Gráfica y Paginación)
+        let myChart = null; 
+        let currentPage = 1;
+        const itemsPerPage = 5; // Cuantos ver por página
+        let currentFilter = 'ambas';
+
+        // B. FILTRADO PRINCIPAL
+        window.filtrarDashboard = function(modo, btn) {
+            // Estilos botones
+            if(btn) {
+                document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+
+            // Guardar estado del filtro y resetear página
+            currentFilter = modo;
+            currentPage = 1;
+
+            // Datos KPIs
+            let datosActuales;
+            if (modo === 'conv') datosActuales = statsConv;
+            else if (modo === 'equiv') datosActuales = statsEquiv;
+            else datosActuales = statsAmbas;
+
+            const elTotal = document.getElementById('val-total');
+            const elProgreso = document.getElementById('val-progreso');
+            const elCompletado = document.getElementById('val-completado');
+
+            if(elTotal) elTotal.innerText = datosActuales.total;
+            if(elProgreso) elProgreso.innerText = datosActuales.progreso;
+            if(elCompletado) elCompletado.innerText = datosActuales.completado;
+
+            // Actualizar Gráfica
+            actualizarGrafica(datosActuales);
+
+            // Actualizar Lista (Con Paginación)
+            renderizarLista();
+        };
+
+        // C. FUNCIÓN PARA CAMBIAR PÁGINA
+        window.cambiarPagina = function(direction) {
+            currentPage += direction;
+            renderizarLista();
+        }
+
+        // D. RENDERIZAR LISTA (LÓGICA DE PAGINACIÓN)
+        function renderizarLista() {
+            const items = document.querySelectorAll('.recent-item');
+            let visibleItems = [];
+
+            // 1. Filtrar items válidos según modo (conv/equiv/ambas)
+            items.forEach(item => {
+                const tipo = item.getAttribute('data-type'); 
+                if (currentFilter === 'ambas' || tipo === currentFilter) {
+                    visibleItems.push(item);
+                }
+                item.style.display = 'none'; // Ocultamos todos primero
+            });
+
+            // 2. Calcular paginación
+            const totalPages = Math.ceil(visibleItems.length / itemsPerPage);
+            
+            // Validar límites
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+
+            // 3. Mostrar solo los del rango actual
+            visibleItems.slice(start, end).forEach(item => {
+                item.style.display = 'flex';
+            });
+
+            // 4. Actualizar controles UI
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            const indicator = document.getElementById('page-indicator');
+
+            if (visibleItems.length === 0) {
+                indicator.innerText = "Sin resultados";
+                if(btnPrev) btnPrev.style.display = 'none';
+                if(btnNext) btnNext.style.display = 'none';
+            } else {
+                indicator.innerText = `Página ${currentPage} de ${totalPages}`;
+                if(btnPrev) btnPrev.style.display = currentPage === 1 ? 'none' : 'block';
+                if(btnNext) btnNext.style.display = currentPage === totalPages ? 'none' : 'block';
+            }
+        }
+
+        // E. FUNCIÓN GRÁFICA (TU LÓGICA EXISTENTE)
+        function actualizarGrafica(datos) {
+            if (myChart) { myChart.destroy(); myChart = null; }
+
+            const wrapper = document.getElementById('chart-wrapper');
+            wrapper.innerHTML = ''; 
+            
+            const newCanvas = document.createElement('canvas');
+            newCanvas.id = 'statusChart';
+            wrapper.appendChild(newCanvas);
+
+            const ctx = newCanvas.getContext('2d');
+            const textColor = getComputedStyle(document.body).getPropertyValue('--sidebar-text').trim();
+
+            if (datos.total === 0) return;
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['En Progreso', 'Completado'],
+                    datasets: [{
+                        data: [datos.progreso, datos.completado],
+                        backgroundColor: ['#ffc107', '#28a745'],
+                        borderWidth: 0,
+                        hoverOffset: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart',
+                        delay: 100,
+                        animateRotate: true,
+                        animateScale: true
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textColor, padding: 20, font: { size: 12 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let val = context.raw;
+                                    let total = datos.total;
+                                    let pct = total > 0 ? Math.round((val/total)*100) : 0;
+                                    return ` ${val} (${pct}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '75%'
+                }
+            });
+        }
+
+        // F. INICIALIZAR
+        const btnAmbas = document.querySelector('.btn-filter'); 
+        if(btnAmbas) filtrarDashboard('ambas', btnAmbas);
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+Config.py
+
+Static/
+uploads/
+uploads_convalidaciones/
+uploads_equivalencias/
+uploadsFirmas/
+
+# Archivos basura de Python y entornos virtuales
+__pycache__/
+*.pyc
+.env
+env/
+venv/

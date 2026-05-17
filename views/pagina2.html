@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Página 2: Procesar Historial Académico (TESCo)</h1>
+    <p>Carga un Historial Académico en formato PDF para extraer y editar la información.</p>
+
+    <button id="show-modal-btn" class="main-upload-btn">Cargar Archivo</button>
+    <input type="file" id="pdf-file-input" name="pdf_file" accept=".pdf" style="display: none;">
+    
+    <div id="results-container" style="display: none;">
+        <hr>
+        <h2>Datos Extraídos</h2>
+        <p>Puedes hacer clic en cualquier campo para corregir la información si es necesario.</p>
+        
+        <form id="general-data-form">
+            <div class="form-field">
+                <label for="institucion">Institución:</label>
+                <input type="text" id="institucion" name="institucion">
+            </div>
+            <div class="form-field">
+                <label for="alumno">Alumno:</label>
+                <input type="text" id="alumno" name="alumno">
+            </div>
+            <div class="form-field">
+                <label for="carrera">Carrera:</label>
+                <input type="text" id="carrera" name="carrera">
+            </div>
+        </form>
+
+        <h3>Materias Cursadas</h3>
+        <table id="materias-table">
+            <thead>
+                <tr>
+                    <th>Clave</th>
+                    <th>Nombre de la Asignatura</th>
+                    <th>Calificación</th>
+                </tr>
+            </thead>
+            <tbody id="materias-tbody">
+                </tbody>
+        </table>
+    </div>
+
+<div id="choice-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <h2>Selecciona el tipo de trámite</h2>
+            <p>Por favor, indica si el documento es para una Equivalencia (de otra institución) o una Convalidación (interna de TESCo).</p>
+            <div class="modal-buttons">
+                <button id="choice-equivalencia" class="modal-btn">Equivalencia (Externo)</button>
+                <button id="choice-convalidacion" class="modal-btn">Convalidación (Interno)</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="status-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <h2>Estado de la Extracción</h2>
+            <ul id="status-list" style="list-style-type: none; padding: 0;">
+                </ul>
+            <button id="close-status-modal" class="modal-btn">Aceptar</button>
+        </div>
+    </div>
+
+   <style>
+        .main-upload-btn, .modal-btn {
+            padding: 10px 20px;
+            margin: 0 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .main-upload-btn {
+            margin: 0 0 20px 0;
+        }
+        /* ESTILOS COMPLETOS PARA LA VENTANA MODAL */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: var(--color-header);
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 500px;
+        }
+        .modal-buttons {
+            margin-top: 20px;
+        }
+        hr { border-color: var(--color-borde); margin: 2rem 0; }
+        .form-field { margin-bottom: 1rem; }
+        .form-field label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        .form-field input {
+            width: 100%;
+            padding: 8px;
+            font-size: 1rem;
+            color: var(--color-texto);
+            background-color: var(--color-fondo);
+            border: 1px solid var(--color-borde);
+        }
+        #materias-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        #materias-table th, #materias-table td {
+            border: 1px solid var(--color-borde);
+            padding: 8px;
+            text-align: left;
+        }
+        #materias-table th { background-color: var(--color-header); }
+        #status-list li { margin-bottom: 0.5rem; font-size: 1.1rem; }
+    </style>
+
+<script>
+    
+        const showModalBtn = document.getElementById('show-modal-btn');
+        const choiceModal = document.getElementById('choice-modal');
+        const choiceEquivalenciaBtn = document.getElementById('choice-equivalencia');
+        const choiceConvalidacionBtn = document.getElementById('choice-convalidacion');
+        
+        // --- LÓGICA DE LA VENTANA MODAL DE SELECCIÓN ---
+        showModalBtn.addEventListener('click', () => {
+            // Esto es lo que hace que la ventana aparezca
+            choiceModal.style.display = 'flex';
+        });
+
+        // Cuando se elige Equivalencia (EXTERNO)
+        choiceEquivalenciaBtn.addEventListener('click', () => {
+            choiceModal.style.display = 'none';
+            // Aquí deberíamos decidir qué hacer, por ahora solo cerramos
+            alert('Proceso externo seleccionado. Por favor, vuelve a la Página 1 para esta función.');
+        });
+
+        // Cuando se elige Convalidación (INTERNO)
+        choiceConvalidacionBtn.addEventListener('click', () => {
+            // Ocultamos la modal y activamos el input de archivo para el proceso interno
+            choiceModal.style.display = 'none';
+            fileInput.click();
+        });
+        // =================================================================
+        // === FIN DEL BLOQUE DE CÓDIGO QUE FALTABA ===
+        // =================================================================
+
+
+        // === LÓGICA para procesar el archivo y poblar el formulario ===
+        const fileInput = document.getElementById('pdf-file-input');
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) { return; }
+            if (file.type !== 'application/pdf') {
+                alert('¡Error! Por favor, selecciona únicamente archivos en formato PDF.');
+                fileInput.value = '';
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('pdf_file', file);
+            
+            // Usamos la NUEVA ruta del backend
+            fetch('/upload_internal', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.error) {
+                    alert(`Error: ${result.error}`);
+                    return;
+                }
+                
+                // --- Poblar el Formulario ---
+                document.getElementById('institucion').value = result.data.institucion;
+                document.getElementById('alumno').value = result.data.alumno;
+                document.getElementById('carrera').value = result.data.carrera;
+
+                // --- Poblar la Tabla Editable ---
+                const tbody = document.getElementById('materias-tbody');
+                tbody.innerHTML = ''; // Limpiamos la tabla por si había datos antes
+                result.data.materias.forEach(materia => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td contenteditable="true">${materia.clave}</td>
+                        <td contenteditable="true">${materia.nombre}</td>
+                        <td contenteditable="true">${materia.calif}</td>
+                    `;
+                });
+
+                // --- Poblar y Mostrar la Modal de Estado ---
+                const statusList = document.getElementById('status-list');
+                statusList.innerHTML = ''; // Limpiamos la lista
+                for (const [key, value] of Object.entries(result.status)) {
+                    const icon = value ? '✔️' : '❌';
+                    const text = key.charAt(0).toUpperCase() + key.slice(1);
+                    statusList.innerHTML += `<li>${icon} ${text}</li>`;
+                }
+
+                document.getElementById('results-container').style.display = 'block';
+                document.getElementById('status-modal').style.display = 'flex';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Ocurrió un error de conexión con el servidor.');
+            });
+        });
+        
+        // Lógica para cerrar la modal de estado
+        document.getElementById('close-status-modal').addEventListener('click', () => {
+            document.getElementById('status-modal').style.display = 'none';
+        });
+
+    </script>
+{% endblock %}

@@ -1,0 +1,601 @@
+{% extends 'PresidenteVista/base_presidente.html' %}
+
+{% block panel_content %}
+
+<style>
+    /* === ESTILOS EXACTOS DE CONVALIDACIONES (ADAPTADOS A AZUL) === */
+
+    /* Contenedor Principal */
+    .equivalencias-container {
+        padding: 10px;
+        background-color: var(--sidebar-bg);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        /* Quitamos min-height fijo para que se ajuste igual que convalidaciones */
+    }
+
+    body.dark-theme .equivalencias-container {
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Encabezado */
+    .header-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 25px;
+        margin-bottom: 10px;
+        flex-shrink: 0;
+    }
+
+    .header-section h1 {
+        margin: 0;
+        font-size: 1.8rem;
+        color: var(--main-text);
+    }
+
+    /* Botón Nuevo (Mismas dimensiones, color AZUL) */
+    .btn-new-process {
+        background-color: #0d6efd;
+        /* AZUL */
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: background-color 0.2s ease;
+    }
+
+    .btn-new-process:hover {
+        background-color: #0b5ed7;
+    }
+
+    .btn-new-process i {
+        font-size: 1rem;
+    }
+
+    /* Buscador (Exactamente igual) */
+    .search-bar-container {
+        padding: 0 25px 15px 25px;
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .search-input {
+        flex-grow: 1;
+        padding: 10px 15px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background-color: var(--main-bg);
+        color: var(--main-text);
+        font-size: 0.95rem;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #0d6efd;
+    }
+
+    .search-btn {
+        background-color: #0d6efd;
+        /* AZUL */
+        color: white;
+        border: none;
+        padding: 0 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+
+    .search-btn:hover {
+        background-color: #0b5ed7;
+    }
+
+    /* Pestañas de Filtro */
+    .filter-tabs {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 25px 15px 25px;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 20px;
+    }
+
+    .filter-links {
+        display: flex;
+        gap: 10px;
+    }
+
+    .date-filters {
+        display: flex;
+        gap: 10px;
+    }
+
+    .filter-select {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background-color: var(--main-bg);
+        color: var(--sidebar-text);
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: #0d6efd;
+    }
+
+    .filter-btn {
+        background-color: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--sidebar-text);
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        /* Importante para que no parezca link */
+    }
+
+    .filter-btn:hover {
+        background-color: var(--sidebar-hover-bg);
+    }
+
+    .filter-btn.active {
+        background-color: #0d6efd;
+        /* AZUL */
+        color: white;
+        border-color: #0d6efd;
+        box-shadow: 0 2px 5px rgba(13, 110, 253, 0.3);
+    }
+
+    /* Grid de Tarjetas */
+    .equivalencias-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 25px;
+        padding: 0 25px;
+        flex-grow: 1;
+        overflow-y: auto;
+        align-content: flex-start;
+    }
+
+    /* Tarjeta Individual */
+    .card {
+        background-color: var(--main-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .card a {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        padding: 20px;
+        flex-grow: 1;
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 10px;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        color: var(--main-text);
+    }
+
+    /* Badges */
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    /* Colores de Estado */
+    .status-en-progreso {
+        background-color: #ffe8cc;
+        color: #ff8c00;
+    }
+
+    .status-finalizado,
+    .status-completado {
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    body.dark-theme .status-en-progreso {
+        background-color: #5d3a00;
+        color: #ffb74d;
+    }
+
+    body.dark-theme .status-finalizado,
+    body.dark-theme .status-completado {
+        background-color: #1e4620;
+        color: #a5d6a7;
+    }
+
+    .card-body p {
+        margin: 5px 0;
+        color: var(--sidebar-text);
+        font-size: 0.9rem;
+    }
+
+    .card-body p strong {
+        color: var(--main-text);
+    }
+
+    /* Footer de tarjeta (Icono eliminar) */
+    .card-footer {
+        position: relative;
+        padding-top: 15px;
+        margin-top: 15px;
+        border-top: 1px solid var(--border-color);
+        min-height: 30px;
+        display: flex;
+        justify-content: flex-end;
+        padding-right: 10px;
+    }
+
+    .delete-icon {
+        font-size: 1.1rem;
+        color: var(--sidebar-text);
+        cursor: pointer;
+        padding: 5px;
+        border-radius: 50%;
+        transition: all 0.2s ease;
+        display: none;
+    }
+
+    .card:hover .delete-icon {
+        display: block;
+    }
+
+    .delete-icon:hover {
+        color: #d93025;
+        background-color: rgba(217, 48, 37, 0.1);
+    }
+
+    /* Estado Vacío */
+    .empty-state-container {
+        flex-grow: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 0;
+    }
+
+    .empty-state-message {
+        text-align: center;
+        color: var(--sidebar-text);
+    }
+
+    .empty-state-message i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+
+    .empty-state-message h3 {
+        font-size: 1.5rem;
+        color: var(--main-text);
+        margin-bottom: 10px;
+    }
+
+    .empty-state-message h3 {
+        font-size: 1.5rem;
+        color: var(--main-text);
+        margin-bottom: 10px;
+    }
+
+    /* Paginación */
+    .pagination-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px 0;
+        margin-top: 20px;
+        border-top: 1px solid var(--border-color);
+        flex-shrink: 0;
+    }
+
+    .pagination-container a,
+    .pagination-container span {
+        color: var(--sidebar-text);
+        text-decoration: none;
+        padding: 8px 14px;
+        margin: 0 4px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        transition: all 0.2s ease;
+    }
+
+    .pagination-container a:hover {
+        background-color: var(--sidebar-hover-bg);
+        border-color: var(--sidebar-active-text);
+    }
+
+    .pagination-container a.active {
+        background-color: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+        font-weight: bold;
+    }
+
+    .pagination-container a.disabled {
+        pointer-events: none;
+        opacity: 0.5;
+    }
+
+    /* Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background-color: var(--sidebar-bg);
+        padding: 30px 40px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        max-width: 450px;
+    }
+
+    .modal-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 25px;
+    }
+
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .btn-danger {
+        background-color: #d93025;
+        color: white;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+</style>
+
+<div class="equivalencias-container">
+
+    <div class="header-section">
+        <h1>Gestión De Equivalencias</h1>
+        <a href="{{ url_for('equivalencias_bp.crear_nueva_equivalencia') }}" class="btn-new-process">
+            <i class="fas fa-plus-circle"></i>
+            <span>Nueva Equivalencia</span>
+        </a>
+    </div>
+
+    <div class="search-bar-container">
+        <form action="{{ url_for('equivalencias_bp.presidente_equivalencias') }}" method="GET" class="search-form"
+            id="searchForm">
+            <input type="hidden" name="status" value="{{ current_status }}">
+            <!-- Inputs ocultos para filtros de fecha -->
+            <input type="hidden" name="month" id="hidden-month" value="{{ current_month }}">
+            <input type="hidden" name="year" id="hidden-year" value="{{ current_year }}">
+
+            <input type="text" name="search" class="search-input" placeholder="Buscar por Alumno, Matrícula o ID..."
+                value="{{ search_query }}">
+
+            <button type="submit" class="search-btn">
+                <i class="fas fa-search"></i>
+            </button>
+        </form>
+    </div>
+
+    <div class="filter-tabs">
+        <div class="filter-links">
+            <a href="{{ url_for('equivalencias_bp.presidente_equivalencias', status='all', search=search_query, month=current_month, year=current_year) }}"
+                class="filter-btn {{ 'active' if current_status == 'all' else '' }}">
+                Todas
+            </a>
+            <a href="{{ url_for('equivalencias_bp.presidente_equivalencias', status='En Progreso', search=search_query, month=current_month, year=current_year) }}"
+                class="filter-btn {{ 'active' if current_status == 'En Progreso' else '' }}">
+                En Progreso
+            </a>
+            <a href="{{ url_for('equivalencias_bp.presidente_equivalencias', status='Completado', search=search_query, month=current_month, year=current_year) }}"
+                class="filter-btn {{ 'active' if current_status == 'Completado' else '' }}">
+                Finalizadas
+            </a>
+        </div>
+
+        <div class="date-filters">
+            <select id="month-select" class="filter-select" onchange="applyFilters()">
+                <option value="">Mes</option>
+                <option value="1" {% if current_month=='1' %}selected{% endif %}>Enero</option>
+                <option value="2" {% if current_month=='2' %}selected{% endif %}>Febrero</option>
+                <option value="3" {% if current_month=='3' %}selected{% endif %}>Marzo</option>
+                <option value="4" {% if current_month=='4' %}selected{% endif %}>Abril</option>
+                <option value="5" {% if current_month=='5' %}selected{% endif %}>Mayo</option>
+                <option value="6" {% if current_month=='6' %}selected{% endif %}>Junio</option>
+                <option value="7" {% if current_month=='7' %}selected{% endif %}>Julio</option>
+                <option value="8" {% if current_month=='8' %}selected{% endif %}>Agosto</option>
+                <option value="9" {% if current_month=='9' %}selected{% endif %}>Septiembre</option>
+                <option value="10" {% if current_month=='10' %}selected{% endif %}>Octubre</option>
+                <option value="11" {% if current_month=='11' %}selected{% endif %}>Noviembre</option>
+                <option value="12" {% if current_month=='12' %}selected{% endif %}>Diciembre</option>
+            </select>
+
+            <select id="year-select" class="filter-select" onchange="applyFilters()">
+                <option value="">Año</option>
+                {% for y in range(2024, 2031) %}
+                <option value="{{ y }}" {% if current_year|int==y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <script>
+        function applyFilters() {
+            const m = document.getElementById('month-select').value;
+            const y = document.getElementById('year-select').value;
+            document.getElementById('hidden-month').value = m;
+            document.getElementById('hidden-year').value = y;
+            document.getElementById('searchForm').submit();
+        }
+    </script>
+
+    {% if procesos %}
+    <div class="equivalencias-grid" id="equivalencias-grid">
+        {% for p in procesos %}
+        <div class="card">
+            <a href="{{ url_for('equivalencias_bp.proceso_equivalencia_paso', equivalencia_id=p.EquivalenciaID) }}">
+                <div class="card-header">
+                    <h3>Equivalencia #{{ p.EquivalenciaID }}</h3>
+                    <span class="status-badge status-{{ p.EstadoGeneral | lower | replace(' ', '-') }}">
+                        {{ p.EstadoGeneral }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if p.EstadoGeneral == 'Finalizado' or p.EstadoGeneral == 'Completado' %}
+                    <p><strong>Fecha de Término:</strong>
+                        {{ p.FechaVeredicto.strftime('%d/%m/%Y') if p.FechaVeredicto else '---' }}
+                    </p>
+                    {% else %}
+                    <p><strong>Fecha de Creación:</strong>
+                        {{ p.FechaCreacion.strftime('%d/%m/%Y') }}
+                    </p>
+                    {% endif %}
+
+                    <p><strong>Alumno:</strong> {{ p.NombreAlumno or 'Sin Asignar' }}</p>
+                    <p><strong>Matrícula:</strong> {{ p.NumeroControl or '---' }}</p>
+                    <p><strong>Último Paso:</strong> {{ p.PasoCompletado }}</p>
+                </div>
+            </a>
+            <div class="card-footer">
+                <div class="delete-icon" onclick="abrirModalBorrar('{{ p.EquivalenciaID }}')" title="Eliminar Proceso">
+                    <i class="fas fa-trash-alt"></i>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state-container">
+        <div class="empty-state-message">
+            <i class="fas fa-exchange-alt"></i>
+            <h3>No hay equivalencias encontradas</h3>
+            <p>Intenta con otra búsqueda o crea una nueva solicitud.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if total_pages > 1 %}
+    <div class="pagination-container">
+        <a href="{{ url_for('equivalencias_bp.presidente_equivalencias', page=current_page - 1, status=current_status, search=search_query) }}"
+            class="{{ 'disabled' if current_page == 1 else '' }}">&laquo;</a>
+
+        {% for page_num in range(1, total_pages + 1) %}
+        <a href="{{ url_for('equivalencias_bp.presidente_equivalencias', page=page_num, status=current_status, search=search_query) }}"
+            class="{{ 'active' if page_num == current_page else '' }}">
+            {{ page_num }}
+        </a>
+        {% endfor %}
+
+        <a href="{{ url_for('equivalencias_bp.presidente_equivalencias', page=current_page + 1, status=current_status, search=search_query) }}"
+            class="{{ 'disabled' if current_page == total_pages else '' }}">&raquo;</a>
+    </div>
+    {% endif %}
+
+</div>
+
+<div id="modal-borrar" class="modal-overlay">
+    <div class="modal-content">
+        <h2 style="color: #d93025;">Eliminar Equivalencia</h2>
+        <p>¿Seguro que deseas borrar este trámite y todos sus archivos? Esta acción no se puede deshacer.</p>
+        <div class="modal-buttons">
+            <button class="btn-secondary" onclick="cerrarModal()">Cancelar</button>
+            <button class="btn-danger" id="btn-confirmar-borrar">Sí, Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let idParaBorrar = null;
+    const modal = document.getElementById('modal-borrar');
+
+    function abrirModalBorrar(id) {
+        idParaBorrar = id;
+        modal.style.display = 'flex';
+    }
+
+    function cerrarModal() {
+        modal.style.display = 'none';
+        idParaBorrar = null;
+    }
+
+    document.getElementById('btn-confirmar-borrar').addEventListener('click', async () => {
+        if (!idParaBorrar) return;
+
+        try {
+            const res = await fetch("{{ url_for('equivalencias_bp.eliminar_equivalencia_api') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ equivalencia_id: idParaBorrar })
+            });
+
+            if (res.ok) {
+                location.reload();
+            } else {
+                alert("Error al eliminar");
+            }
+        } catch (e) {
+            console.error(e);
+            alert("Error de conexión");
+        }
+    });
+</script>
+
+{% endblock %}

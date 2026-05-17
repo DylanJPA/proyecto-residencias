@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <title>Proyecto con Tema</title>
+    <style>
+        /* Definimos los colores como variables CSS. Esto hace que cambiar de tema sea muy fácil. */
+        :root {
+            --color-fondo: #f0f0f0; /* Gris claro por defecto */
+            --color-texto: #111111; /* Negro por defecto */
+            --color-header: #ffffff;
+            --color-borde: #dddddd;
+        }
+
+        /* Cuando el body tenga la clase 'dark-mode', usará estos colores */
+        body.dark-mode {
+            --color-fondo: #121212; /* Negro oscuro */
+            --color-texto: #f0f0f0; /* Texto claro */
+            --color-header: #1e1e1e;
+            --color-borde: #333333;
+        }
+
+        /* Estilos generales */
+        body {
+            background-color: var(--color-fondo);
+            color: var(--color-texto);
+            font-family: sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+            margin: 0;
+        }
+
+        .header {
+            background-color: var(--color-header);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--color-borde);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header a {
+            color: var(--color-texto);
+            text-decoration: none;
+            margin-right: 1rem;
+            font-size: 1.2rem;
+        }
+
+        #theme-toggle {
+            background: none;
+            border: none;
+            color: var(--color-texto);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        .content {
+            padding: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <nav>
+            <a href="{{ url_for('pagina1') }}">Página 1 (Externo)</a>
+            <a href="{{ url_for('pagina2') }}">Página 2 (Interno)</a>
+        </nav>
+        <button id="theme-toggle">
+            <i class="fas fa-moon"></i>
+        </button>
+    </header>
+
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = themeToggle.querySelector('i');
+        
+        // 1. FUNCIÓN PARA APLICAR EL TEMA
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+            } else {
+                document.body.classList.remove('dark-mode');
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+            }
+        }
+
+        // 2. OBTENER TEMA GUARDADO AL CARGAR LA PÁGINA
+        // Esto se ejecuta en CADA recarga de CUALQUIER página
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(savedTheme);
+
+        // 3. EVENTO AL HACER CLIC EN EL BOTÓN
+        themeToggle.addEventListener('click', () => {
+            // Revisa si el modo oscuro ya está activo
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            
+            // Si está en modo oscuro, cambia a claro. Si no, cambia a oscuro.
+            if (isDarkMode) {
+                localStorage.setItem('theme', 'light');
+                applyTheme('light');
+            } else {
+                localStorage.setItem('theme', 'dark');
+                applyTheme('dark');
+            }
+        });
+    </script>
+</body>
+</html>

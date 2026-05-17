@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel de Administración - TESCo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        /* --- Paleta de Colores y Variables --- */
+        :root {
+            --sidebar-bg: #ffffff;
+            --sidebar-text: #5c677d;
+            --sidebar-header-text: #333;
+            --sidebar-hover-bg: #f0f4f8;
+            --sidebar-active-bg: #e0eafc;
+            --sidebar-active-text: #2a6df5;
+            --main-bg: #f0f4f8;
+            --main-text: #222;
+            --border-color: #e5e9f0;
+            --table-header-bg: #2f3e4f;
+            --table-bg: white;
+            --btn-review-bg: #3498db;
+        }
+        body.dark-theme {
+            --sidebar-bg: #1c293b;
+            --sidebar-text: #a0a8b6;
+            --sidebar-header-text: #e1e9f2;
+            --sidebar-hover-bg: #2a3444;
+            --sidebar-active-bg: #2a6df5;
+            --sidebar-active-text: #ffffff;
+            --main-bg: #1e2530;
+            --main-text: #e1e9f2;
+            --border-color: #33475b;
+            --table-header-bg: #162135;
+            --table-bg: #2e3a50;
+        }
+
+        /* --- Estructura Principal --- */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--main-bg);
+            color: var(--main-text);
+            display: flex;
+            height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        main {
+            flex-grow: 1;
+            padding: 55px 45px 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* --- Estilos Completos de la Barra Lateral --- */
+        .sidebar {
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            flex-shrink: 0;
+            border-right: 1px solid var(--border-color);
+        }
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+        }
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            color: var(--sidebar-header-text);
+        }
+        .sidebar-header hr {
+            border: none;
+            border-top: 1px solid var(--border-color);
+            margin-top: 15px;
+        }
+        nav {
+            flex-grow: 1;
+            padding: 0 15px;
+        }
+        nav a {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            font-weight: 600;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        nav a i {
+            width: 20px;
+            text-align: center;
+        }
+        nav a:hover {
+            background-color: var(--sidebar-hover-bg);
+        }
+        nav a.active {
+            background-color: var(--sidebar-active-bg);
+            color: var(--sidebar-active-text);
+        }
+        .profile-footer {
+            padding: 20px;
+            margin-top: auto;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+        .profile-footer span {
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: block;
+            margin-bottom: 15px;
+            color: var(--sidebar-header-text);
+        }
+        .profile-footer a {
+            color: #d93025;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        #toggleThemeBtn {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 20px;
+            background: none;
+            border: none;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        /* --- Estilos para el contenido (usuarios.html, etc.) --- */
+        .filters-container {
+            display: flex; gap: 20px; margin-bottom: 30px; align-items: center;
+        }
+        .filters-container input, .filters-container select {
+            padding: 8px 12px; font-size: 16px; border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--table-bg);
+            color: var(--main-text);
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .filters-container input { width: 300px; }
+        .filters-container select { min-width: 180px; }
+
+        table { border-collapse: collapse; width: 100%; background-color: var(--table-bg); }
+        th, td { border: 1px solid var(--border-color); padding: 10px 15px; text-align: left; vertical-align: middle; }
+        th { background-color: var(--table-header-bg); color: white; font-weight: bold; text-transform: uppercase; }
+        
+        #pagination { margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+        #pagination button { background-color: #ccc; color: #000; border: none; padding: 5px 10px; cursor: pointer; border-radius: 4px;}
+        #pagination button.active { background-color: var(--sidebar-bg); color: white; }
+        
+        .btn-review {
+            background-color: var(--btn-review-bg); color: white !important; padding: 8px 15px;
+            border-radius: 5px; text-decoration: none; font-weight: bold;
+            font-size: 0.8rem; text-transform: uppercase; display: inline-block;
+        }
+        .btn-review:hover { background-color: #2980b9; }
+    </style>
+</head>
+<body data-current-userid="{{ session['user_id'] }}">
+        <div class="sidebar">
+        <div class="sidebar-header">
+            <h3>Control Escolar</h3>
+            <hr>
+        </div>
+        <nav>
+            <a href="{{ url_for('panel_usuarios') }}" class="{{ 'active' if request.endpoint == 'panel_usuarios' else '' }}">
+                <i class="fas fa-users"></i>
+                <span>Usuarios Registrados</span>
+            </a>
+          <a href="{{ url_for('panel_bitacora') }}" class="{{ 'active' if request.endpoint == 'panel_bitacora' else '' }}">
+                <i class="fas fa-clipboard-list"></i>
+                <span>Bitácora</span>
+            </a>
+
+         <a href="{{ url_for('control_escolar_bandeja') }}" class="{{ 'active' if request.endpoint == 'control_escolar_bandeja' else '' }}">
+                <i class="fas fa-inbox"></i>
+                <span>Bandeja de Entrada</span>
+            </a>
+        </nav>
+        <div class="profile-footer">
+            <span>{{ session['full_name'] }}</span>
+            <a href="{{ url_for('logout') }}">Cerrar Sesión</a>
+        </div>
+    </div>
+    <main>
+        <button id="toggleThemeBtn" title="Cambiar tema">🌞</button>
+        {% block panel_content %}{% endblock %}
+    </main>
+    <script>
+        const toggleThemeBtn = document.getElementById('toggleThemeBtn');
+        const body = document.body;
+
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                body.classList.add('dark-theme');
+                toggleThemeBtn.textContent = '🌙';
+            } else {
+                body.classList.remove('dark-theme');
+                toggleThemeBtn.textContent = '🌞';
+            }
+        }
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(savedTheme);
+
+        toggleThemeBtn.addEventListener('click', () => {
+            const isDark = body.classList.contains('dark-theme');
+            const newTheme = isDark ? 'light' : 'dark';
+            applyTheme(newTheme);
+            localStorage.setItem('theme', newTheme);
+        });
+    </script>
+</body>
+</html>
